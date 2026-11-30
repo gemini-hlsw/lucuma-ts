@@ -94,11 +94,10 @@ export const GET_INSTRUMENT = graphql(`
 export function useInstrument(options: OptionsOf<typeof GET_INSTRUMENT>) {
   return useQuery(
     GET_INSTRUMENT,
-    options === skipToken
+    options === skipToken || isNullish(options.variables?.name)
       ? skipToken
       : {
           ...options,
-          skip: isNullish(options.variables?.name),
           context: { clientName: 'navigateConfigs' },
         },
   );
