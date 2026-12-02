@@ -1,5 +1,7 @@
 import { when } from '@gemini-hlsw/lucuma-common-ui';
-import type { GuideProbe, HandsetAdjustmentInput } from '@gql/server/gen/graphql';
+import type { HandsetAdjustmentInput } from '@gql/server/gen/graphql';
+
+import type { HandsetGuideProbe } from '@/Helpers/functions';
 
 import type { Alignment } from './Controls';
 
@@ -116,12 +118,9 @@ export const strategies = {
   OIWFS: wfsStrategy('GMOS_OIWFS'),
 } satisfies Record<Alignment, HandsetStrategy>;
 
-export function wfsStrategy(probe: GuideProbe): HandsetStrategy {
+export function wfsStrategy(probe: HandsetGuideProbe): HandsetStrategy {
   return {
-    name:
-      probe === 'GMOS_OIWFS' || probe === 'FLAMINGOS2_OIWFS'
-        ? 'OIWFS'
-        : (probe as Exclude<typeof probe, 'ALTAIR_AOWFS'>),
+    name: probe === 'GMOS_OIWFS' || probe === 'FLAMINGOS2_OIWFS' ? 'OIWFS' : probe,
     up: { label: undefined, mod: plusVertical },
     down: { label: undefined, mod: minusVertical },
     right: { label: undefined, mod: plusHorizontal },

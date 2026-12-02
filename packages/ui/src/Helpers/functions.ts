@@ -13,11 +13,14 @@ export function getConfigWfs(configuration: Configuration | undefined | null): W
   else return 'NONE';
 }
 
+/** Guide probes that have their own handset frame. */
+export type HandsetGuideProbe = Exclude<GuideProbe, 'ALTAIR_AOWFS' | 'UNGUIDED'>;
+
 /**
  * Convert instrument to OIWFS name.
  * TODO: Add other instruments when odb supports them.
  */
-export function instrumentToOiwfs(instrument: Instrument | null | undefined): GuideProbe | undefined {
+export function instrumentToOiwfs(instrument: Instrument | null | undefined): HandsetGuideProbe | undefined {
   switch (instrument) {
     case 'GMOS_NORTH':
     case 'GMOS_SOUTH':
