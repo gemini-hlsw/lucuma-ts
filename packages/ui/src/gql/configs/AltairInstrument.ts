@@ -1,24 +1,25 @@
-import { useMutation, useQuery } from '@apollo/client/react';
+import { skipToken, useMutation, useQuery } from '@apollo/client/react';
+import { useServerConfigValue } from '@gql/server/ServerConfiguration';
 
 import { graphql } from './gen';
 
 export const ALTAIR_INSTRUMENT_FRAGMENT = graphql(`
   fragment AltairInstrumentItem on AltairInstrument {
     pk
-    beamsplitter
-    startMagnitude
+    mode
+    fieldLens
+    ndFilter
+    guideStarMagnitude
     seeing
     windSpeed
-    forceMode
-    ndFilter
-    fieldLens
+    beamSplitter
     deployAdc
     adjustAdc
-    lgs
+    force
   }
 `);
 
-const GET_ALTAIR_INSTRUMENT = graphql(`
+export const GET_ALTAIR_INSTRUMENT = graphql(`
   query AltairInstrument {
     altairInstrument {
       ...AltairInstrumentItem
@@ -26,38 +27,46 @@ const GET_ALTAIR_INSTRUMENT = graphql(`
   }
 `);
 
+/**
+ * The Altair instrument of the site. Only Gemini North has Altair, so at other sites the query is skipped
+ * and the data is undefined.
+ */
 export function useAltairInstrument() {
-  return useQuery(GET_ALTAIR_INSTRUMENT, {
-    context: { clientName: 'navigateConfigs' },
-  });
+  const { site } = useServerConfigValue();
+  const hasAltair = site === 'GN';
+  const { data, loading } = useQuery(
+    GET_ALTAIR_INSTRUMENT,
+    hasAltair ? { context: { clientName: 'navigateConfigs' } } : skipToken,
+  );
+  return { data: hasAltair ? data?.altairInstrument : undefined, loading, hasAltair };
 }
 
-const UPDATE_ALTAIR_INSTRUMENT = graphql(`
+export const UPDATE_ALTAIR_INSTRUMENT = graphql(`
   mutation UpdateAltairInstrument(
     $pk: PosInt!
-    $beamsplitter: String
-    $startMagnitude: Float
+    $mode: AltairMode
+    $fieldLens: FieldLens
+    $ndFilter: AltairNdFilter
+    $guideStarMagnitude: Float
     $seeing: Float
     $windSpeed: Float
-    $forceMode: Boolean
-    $ndFilter: Boolean
-    $fieldLens: Boolean
+    $beamSplitter: AltairBeamSplitter
     $deployAdc: Boolean
     $adjustAdc: Boolean
-    $lgs: Boolean
+    $force: Boolean
   ) {
     updateAltairInstrument(
       pk: $pk
-      beamsplitter: $beamsplitter
-      startMagnitude: $startMagnitude
+      mode: $mode
+      fieldLens: $fieldLens
+      ndFilter: $ndFilter
+      guideStarMagnitude: $guideStarMagnitude
       seeing: $seeing
       windSpeed: $windSpeed
-      forceMode: $forceMode
-      ndFilter: $ndFilter
-      fieldLens: $fieldLens
+      beamSplitter: $beamSplitter
       deployAdc: $deployAdc
       adjustAdc: $adjustAdc
-      lgs: $lgs
+      force: $force
     ) {
       ...AltairInstrumentItem
     }
@@ -65,7 +74,7 @@ const UPDATE_ALTAIR_INSTRUMENT = graphql(`
 `);
 
 export function useUpdateAltairInstrument() {
-  const altairInstrument = useAltairInstrument().data?.altairInstrument;
+  const altairInstrument = useAltairInstrument().data;
   return useMutation(UPDATE_ALTAIR_INSTRUMENT, {
     context: { clientName: 'navigateConfigs' },
     optimisticResponse: (vars, { IGNORE }) =>

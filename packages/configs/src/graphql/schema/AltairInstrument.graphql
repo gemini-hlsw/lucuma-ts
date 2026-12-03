@@ -1,17 +1,28 @@
-#import PosInt from "@gemini-hlsw/lucuma-odb-schemas/odb"
+#import PosInt, AltairMode, FieldLens, AltairNdFilter from "@gemini-hlsw/lucuma-odb-schemas/odb"
+#import AltairBeamSplitter from "@gemini-hlsw/lucuma-apps-schemas/navigate"
 
+"""
+Altair configuration, with the parameters of the Altair panel of TCC.
+The mode, field lens and ND filter come from the imported observation.
+"""
 type AltairInstrument {
   pk: PosInt!
-  beamsplitter: String!
-  startMagnitude: Float!
+  "Altair guiding mode. Null when the observation does not use Altair."
+  mode: AltairMode
+  "Field lens position chosen by the user. Null selects it automatically."
+  fieldLens: FieldLens
+  ndFilter: AltairNdFilter!
+  "Magnitude of the Altair guide star"
+  guideStarMagnitude: Float!
+  "Seeing estimate (r0)"
   seeing: Float!
+  "Wind speed aloft, in m/s"
   windSpeed: Float!
-  forceMode: Boolean!
-  ndFilter: Boolean!
-  fieldLens: Boolean!
+  beamSplitter: AltairBeamSplitter!
   deployAdc: Boolean!
   adjustAdc: Boolean!
-  lgs: Boolean!
+  "Set up the wavefront sensor again even if Altair seems to be set up already"
+  force: Boolean!
 }
 
 type Query {
@@ -22,15 +33,17 @@ type Mutation {
   updateAltairInstrument(
     "Primary key"
     pk: PosInt!
-    beamsplitter: String
-    startMagnitude: Float
+    "Null clears the mode"
+    mode: AltairMode
+    "Null selects the field lens automatically"
+    fieldLens: FieldLens
+    ndFilter: AltairNdFilter
+    guideStarMagnitude: Float
     seeing: Float
     windSpeed: Float
-    forceMode: Boolean
-    ndFilter: Boolean
-    fieldLens: Boolean
+    beamSplitter: AltairBeamSplitter
     deployAdc: Boolean
     adjustAdc: Boolean
-    lgs: Boolean
+    force: Boolean
   ): AltairInstrument!
 }

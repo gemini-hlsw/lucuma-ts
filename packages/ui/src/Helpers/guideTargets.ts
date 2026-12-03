@@ -6,7 +6,7 @@ import { extractMagnitude } from './bands';
 
 export function extractGuideTargets(data: GuideEnvironmentQuery | undefined) {
   return (data?.observation?.targetEnvironment.guideEnvironment.guideTargets ?? []).reduce<
-    Record<'oiwfs' | 'pwfs1' | 'pwfs2', TargetInput[]>
+    Record<'oiwfs' | 'pwfs1' | 'pwfs2' | 'aowfs', TargetInput[]>
   >(
     (acc, t, i) => {
       const { name: band, value: magnitude } = extractMagnitude(t.sourceProfile);
@@ -31,11 +31,13 @@ export function extractGuideTargets(data: GuideEnvironmentQuery | undefined) {
         acc.pwfs1.push({ ...auxTarget, type: 'PWFS1' });
       } else if (t.probe === 'PWFS2') {
         acc.pwfs2.push({ ...auxTarget, type: 'PWFS2' });
+      } else if (t.probe === 'ALTAIR_AOWFS') {
+        acc.aowfs.push({ ...auxTarget, type: 'AOWFS' });
       } else {
         console.warn('Unknown guide target:', t);
       }
       return acc;
     },
-    { oiwfs: [], pwfs1: [], pwfs2: [] },
+    { oiwfs: [], pwfs1: [], pwfs2: [], aowfs: [] },
   );
 }

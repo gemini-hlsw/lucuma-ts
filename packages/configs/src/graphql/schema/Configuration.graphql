@@ -49,10 +49,12 @@ type Configuration {
   selectedOiTarget: Int
   selectedP1Target: Int
   selectedP2Target: Int
+  selectedAoTarget: Int
   selectedGuiderTarget: Int
   oiGuidingType: GuidingType!
   p1GuidingType: GuidingType!
   p2GuidingType: GuidingType!
+  aoGuidingType: GuidingType!
   obsTitle: String
   obsId: ObservationId
   obsInstrument: Instrument
@@ -77,10 +79,12 @@ type Mutation {
     selectedOiTarget: Int
     selectedP1Target: Int
     selectedP2Target: Int
+    selectedAoTarget: Int
     selectedGuiderTarget: Int
     oiGuidingType: GuidingType
     p1GuidingType: GuidingType
     p2GuidingType: GuidingType
+    aoGuidingType: GuidingType
     obsTitle: String
     obsId: ObservationId
     obsInstrument: Instrument
@@ -99,10 +103,12 @@ type Mutation {
     selectedOiTarget: Int
     selectedP1Target: Int
     selectedP2Target: Int
+    selectedAoTarget: Int
     selectedGuiderTarget: Int
     oiGuidingType: GuidingType
     p1GuidingType: GuidingType
     p2GuidingType: GuidingType
+    aoGuidingType: GuidingType
     obsTitle: String
     obsId: ObservationId
     obsInstrument: Instrument

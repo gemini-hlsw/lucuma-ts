@@ -11,12 +11,16 @@ import type { Configuration } from '@/types';
 import { TargetList } from './TargetList';
 import { TargetSwapButton } from './TargetSwapButton';
 
-type GuidingTypeField = keyof Pick<Configuration, 'oiGuidingType' | 'p1GuidingType' | 'p2GuidingType'>;
+type GuidingTypeField = keyof Pick<
+  Configuration,
+  'oiGuidingType' | 'p1GuidingType' | 'p2GuidingType' | 'aoGuidingType'
+>;
 
 const guidingTypeFieldLabels = {
   oiGuidingType: 'OIWFS guiding',
   p1GuidingType: 'PWFS1 guiding',
   p2GuidingType: 'PWFS2 guiding',
+  aoGuidingType: 'AOWFS guiding',
 } satisfies Record<GuidingTypeField, string>;
 
 const guidingTypeOptions = [
@@ -51,7 +55,7 @@ function GuiderFooter({ disabled, field }: { disabled: boolean; field: GuidingTy
 export function GuiderTargets() {
   const canEdit = useCanEdit();
   const { data: targetsData, loading: targetsLoading } = useTargets();
-  const { oiTargets, p1Targets, p2Targets, guiderTargets } = targetsData;
+  const { oiTargets, p1Targets, p2Targets, aoTargets, guiderTargets } = targetsData;
   const { data: configurationData, loading: configurationLoading } = useConfiguration();
   const configuration = configurationData?.configuration;
 
@@ -60,6 +64,7 @@ export function GuiderTargets() {
   const selectedOi = oiTargets.find((t) => t.pk === configuration?.selectedOiTarget);
   const selectedP1 = p1Targets.find((t) => t.pk === configuration?.selectedP1Target);
   const selectedP2 = p2Targets.find((t) => t.pk === configuration?.selectedP2Target);
+  const selectedAo = aoTargets.find((t) => t.pk === configuration?.selectedAoTarget);
   const selectedGuider = guiderTargets.find((t) => t.pk === configuration?.selectedGuiderTarget);
 
   const displayProbes: React.ReactNode[] = [];
@@ -89,6 +94,16 @@ export function GuiderTargets() {
         <Title title={selectedP2 ? `PWFS2: ${selectedP2.name}` : 'PWFS2'} />
         <TargetList targets={p2Targets} type="PWFS2" />
         <GuiderFooter disabled={!canEdit} field="p2GuidingType" />
+      </div>,
+    );
+  }
+
+  if (aoTargets.length) {
+    displayProbes.push(
+      <div key="AOWFS" className="guide-probe">
+        <Title title={selectedAo ? `AOWFS: ${selectedAo.name}` : 'AOWFS'} />
+        <TargetList targets={aoTargets} type="AOWFS" />
+        <GuiderFooter disabled={!canEdit} field="aoGuidingType" />
       </div>,
     );
   }

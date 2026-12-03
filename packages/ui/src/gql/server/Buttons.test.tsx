@@ -49,6 +49,8 @@ describe(Slew, () => {
     expect(variables).toMatchInlineSnapshot(`
       {
         "config": {
+          "altair": undefined,
+          "aowfs": undefined,
           "baffles": {
             "autoConfig": {
               "nearirLimit": {

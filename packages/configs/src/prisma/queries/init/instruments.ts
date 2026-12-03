@@ -416,14 +416,14 @@ export const INITIAL_GEMS_INSTRUMENT: Prisma.GemsInstrumentCreateInput = {
 };
 
 export const INITIAL_ALTAIR_INSTRUMENT: Prisma.AltairInstrumentCreateInput = {
-  beamsplitter: '400 nm',
-  startMagnitude: 10.0,
+  mode: null,
+  fieldLens: null,
+  ndFilter: 'OUT',
+  guideStarMagnitude: 10.0,
   seeing: 0.8,
   windSpeed: 20,
-  forceMode: true,
-  ndFilter: true,
-  fieldLens: true,
+  beamSplitter: 'BS_850_2500',
   deployAdc: true,
   adjustAdc: true,
-  lgs: true,
+  force: false,
 };

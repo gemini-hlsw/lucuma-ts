@@ -1,4 +1,5 @@
 import { parseNumber } from '@gemini-hlsw/lucuma-common-ui';
+import { useAltairInstrument, useUpdateAltairInstrument } from '@gql/configs/AltairInstrument';
 import { useConfiguration, useUpdateConfiguration } from '@gql/configs/Configuration';
 import { useRotator, useUpdateRotator } from '@gql/configs/Rotator';
 import { useRemoveAndCreateBaseTargets } from '@gql/configs/Target';
@@ -72,8 +73,13 @@ function useUpdateTarget() {
   const rotator = rotatorData?.rotator;
   const [updateRotator, { loading: updateRotatorLoading }] = useUpdateRotator();
 
+  const { data: altairInstrument, loading: altairLoading, hasAltair } = useAltairInstrument();
+  const [updateAltairInstrument, { loading: updateAltairLoading }] = useUpdateAltairInstrument();
+
   const loading =
     updateConfigLoading ||
+    altairLoading ||
+    updateAltairLoading ||
     removeCreateLoading ||
     updateRotatorLoading ||
     configurationLoading ||
@@ -81,7 +87,8 @@ function useUpdateTarget() {
     isPending;
 
   function updateTarget(selectedTarget: EngineeringTarget) {
-    if (!configuration) return Promise.resolve();
+    // At a site with Altair, a catalog target without it keeps the Altair mode of the previous observation
+    if (!configuration || (hasAltair && !altairInstrument)) return Promise.resolve();
 
     return startTransition(async () => {
       // Create the observation base target
@@ -125,6 +132,7 @@ function useUpdateTarget() {
           selectedOiTarget: null,
           selectedP1Target: null,
           selectedP2Target: null,
+          selectedAoTarget: null,
           selectedGuiderTarget: null,
           baffleMode: selectedTarget.baffleMode,
           centralBaffle: selectedTarget.centralBaffle,
@@ -132,6 +140,13 @@ function useUpdateTarget() {
           selectedTarget: t?.removeAndCreateBaseTargets[0]?.pk ?? null,
         },
       });
+
+      // A catalog target does not use Altair
+      if (altairInstrument) {
+        await updateAltairInstrument({
+          variables: { pk: altairInstrument.pk, mode: null, fieldLens: null, ndFilter: 'OUT' },
+        });
+      }
 
       if (rotator && selectedTarget.rotatorMode && selectedTarget.rotatorAngle !== null) {
         const rotatorVariables = {

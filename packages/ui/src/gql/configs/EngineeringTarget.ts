@@ -38,7 +38,7 @@ export const ENGINEERING_TARGET_FRAGMENT = graphql(`
   }
 `);
 
-const GET_ENGINEERING_TARGETS = graphql(`
+export const GET_ENGINEERING_TARGETS = graphql(`
   query EngineeringTargets {
     engineeringTargets {
       ...EngineeringTargetItem

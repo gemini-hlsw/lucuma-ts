@@ -30,3 +30,6 @@ export function isP1Target(target: Pick<Target, 'type'> | undefined) {
 export function isP2Target(target: Pick<Target, 'type'> | undefined) {
   return target?.type === 'PWFS2';
 }
+export function isAoTarget(target: Pick<Target, 'type'> | undefined) {
+  return target?.type === 'AOWFS';
+}

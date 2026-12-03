@@ -1,6 +1,7 @@
 import type { MockLink } from '@apollo/client/testing';
 import { AtomsAndApollo, type AtomTuples, type InferAtomTuples } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { makeCache } from '@gql/ApolloConfigs';
+import { GET_ALTAIR_INSTRUMENT } from '@gql/configs/AltairInstrument';
 import { GET_SLEW_FLAGS } from '@gql/configs/SlewFlags';
 import { SERVER_CONFIGURATION } from '@gql/server/ServerConfiguration';
 import type { MockedResponseOf } from '@gql/util';
@@ -13,7 +14,7 @@ import { odbTokenAtom } from '@/components/atoms/auth';
 import { longExpirationJwt } from '@/test/helpers';
 import type { ServerConfiguration } from '@/types';
 
-import { createServerConfiguration, type OverridePartial } from './create';
+import { createAltairInstrument, createServerConfiguration, type OverridePartial } from './create';
 
 interface CreateOptions<T> {
   mocks?: MockLink.MockedResponse[];
@@ -52,7 +53,7 @@ export async function renderWithContext<T extends AtomTuples>(
       store={store}
       initialValues={initialValues}
       cache={cache}
-      mocks={[...mocks, ...(createOptions.mocks ?? [])].map((mock) => ({
+      mocks={[...(createOptions.mocks ?? []), ...mocks].map((mock) => ({
         ...mock,
         maxUsageCount: mock.maxUsageCount ?? Number.POSITIVE_INFINITY,
       }))}
@@ -107,4 +108,15 @@ const mocks: MockLink.MockedResponse[] = [
       },
     },
   } satisfies MockedResponseOf<typeof GET_SLEW_FLAGS>,
+  {
+    request: {
+      query: GET_ALTAIR_INSTRUMENT,
+      variables: {},
+    },
+    result: {
+      data: {
+        altairInstrument: createAltairInstrument(),
+      },
+    },
+  } satisfies MockedResponseOf<typeof GET_ALTAIR_INSTRUMENT>,
 ];

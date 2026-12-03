@@ -1,5 +1,6 @@
 import type {
   AcMechs,
+  AltairInstrument,
   CalParams,
   Configuration,
   Declination,
@@ -74,10 +75,12 @@ export const createConfiguration = makeCreateHelper<Configuration>(() => ({
   selectedOiTarget: 3,
   selectedP1Target: null,
   selectedP2Target: null,
+  selectedAoTarget: null,
   selectedGuiderTarget: null,
   oiGuidingType: 'NORMAL',
   p1GuidingType: 'NORMAL',
   p2GuidingType: 'NORMAL',
+  aoGuidingType: 'NORMAL',
   obsTitle: 'Feige 110',
   obsId: 'o-2790',
   obsInstrument: 'GMOS_NORTH',
@@ -201,6 +204,21 @@ export const createGuideLoop = makeCreateHelper<GuideLoop>(() => ({
   probeTracking: 'NONE',
   lightPath: 'Sky ➡ AO ➡ AC',
   __typename: 'GuideLoop',
+}));
+
+export const createAltairInstrument = makeCreateHelper<AltairInstrument>(() => ({
+  pk: 1,
+  mode: null,
+  fieldLens: null,
+  ndFilter: 'OUT',
+  guideStarMagnitude: 10,
+  seeing: 0.8,
+  windSpeed: 20,
+  beamSplitter: 'BS_850_2500',
+  deployAdc: true,
+  adjustAdc: true,
+  force: false,
+  __typename: 'AltairInstrument',
 }));
 
 export const createAcMechs = makeCreateHelper<AcMechs>(() => ({

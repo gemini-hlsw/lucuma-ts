@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@apollo/client/react';
-import { isBaseTarget, isOiTarget, isP1Target, isP2Target } from '@gql/util';
+import { isAoTarget, isBaseTarget, isOiTarget, isP1Target, isP2Target } from '@gql/util';
 import { useMemo } from 'react';
 
 import type { Target } from '@/types';
@@ -121,6 +121,7 @@ export function useTargets() {
     const oiTargets = targets.filter(isOiTarget);
     const p1Targets = targets.filter(isP1Target);
     const p2Targets = targets.filter(isP2Target);
+    const aoTargets = targets.filter(isAoTarget);
     return {
       ...result,
       data: {
@@ -128,6 +129,7 @@ export function useTargets() {
         oiTargets: oiTargets,
         p1Targets: p1Targets,
         p2Targets: p2Targets,
+        aoTargets: aoTargets,
         allTargets: targets,
         guiderTargets: [...oiTargets, ...p1Targets, ...p2Targets],
       },
@@ -207,6 +209,9 @@ export const DO_IMPORT_OBSERVATION = graphql(`
       }
       guideLoop {
         ...GuideLoopItem
+      }
+      altairInstrument {
+        ...AltairInstrumentItem
       }
     }
   }
