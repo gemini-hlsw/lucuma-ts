@@ -509,8 +509,8 @@ importers:
   packages/configs:
     dependencies:
       '@gemini-hlsw/lucuma-apps-schemas':
-        specifier: 0.177.2-20261120-05eefbd3
-        version: 0.177.2-20261120-05eefbd3
+        specifier: 0.177.2-20261203-788df34a
+        version: 0.177.2-20261203-788df34a
       '@gemini-hlsw/lucuma-core':
         specifier: 0.288.2
         version: 0.288.2
@@ -787,8 +787,8 @@ importers:
         specifier: 3.5.0
         version: 3.5.0(@fortawesome/fontawesome-svg-core@7.3.1)(react@19.3.1)
       '@gemini-hlsw/lucuma-apps-schemas':
-        specifier: 0.177.2-20261120-05eefbd3
-        version: 0.177.2-20261120-05eefbd3
+        specifier: 0.177.2-20261203-788df34a
+        version: 0.177.2-20261203-788df34a
       '@gemini-hlsw/lucuma-common-ui':
         specifier: workspace:*
         version: link:../common-ui
@@ -1247,8 +1247,8 @@ packages:
       '@fortawesome/fontawesome-svg-core': ~6 || ~7
       react: ^18.0.0 || ^19.0.0
 
-  '@gemini-hlsw/lucuma-apps-schemas@0.177.2-20261120-05eefbd3':
-    resolution: {integrity: sha512-oEFhrDBsBtHBcDRZy7FqLaOZHltwAqzf/w+iZfi3OaHkd6+BVUb5zhcYyHsL5sWNjldloMjJ9oh3CLuSIGdSKQ==}
+  '@gemini-hlsw/lucuma-apps-schemas@0.177.2-20261203-788df34a':
+    resolution: {integrity: sha512-HuT73GQ1Zam0NYW5VY56J8peLvrVbf/1V5g8Hd4Zw+Iid/8DuPyz6+wiYvIjTlfcXyfZbilr2eRO3ohqP+r6bQ==}
 
   '@gemini-hlsw/lucuma-core@0.288.2':
     resolution: {integrity: sha512-AkREsfRix8ohG+kxbzlpxW0uIblTAZc0FVf2j+R/5NSe9uBYsUswEXdpGAd01PXzINSKZ1xrJGUylExpLEkWpQ==}
@@ -6039,7 +6039,7 @@ snapshots:
       '@fortawesome/fontawesome-svg-core': 7.3.1
       react: 19.3.1
 
-  '@gemini-hlsw/lucuma-apps-schemas@0.177.2-20261120-05eefbd3': {}
+  '@gemini-hlsw/lucuma-apps-schemas@0.177.2-20261203-788df34a': {}
 
   '@gemini-hlsw/lucuma-core@0.288.2': {}
 
