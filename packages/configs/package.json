@@ -28,7 +28,7 @@
     "production": "pnpm prisma migrate deploy && pnpm prisma db seed && pnpm preview"
   },
   "dependencies": {
-    "@gemini-hlsw/lucuma-apps-schemas": "0.177.2-20261120-05eefbd3",
+    "@gemini-hlsw/lucuma-apps-schemas": "0.177.2-20261203-788df34a",
     "@gemini-hlsw/lucuma-core": "0.288.2",
     "@gemini-hlsw/lucuma-odb-schemas": "0.116.0-8.e155ee6",
     "@prisma/adapter-pg": "7.10.1",
