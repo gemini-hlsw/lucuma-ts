@@ -4,6 +4,8 @@
 #import Configuration, Fpu from "./Configuration.graphql"
 #import Rotator from "./Rotator.graphql"
 #import GuideLoop from "./GuideLoop.graphql"
+#import AltairInstrument from "./AltairInstrument.graphql"
+#import AltairMode, FieldLens, AltairNdFilter from "@gemini-hlsw/lucuma-odb-schemas/odb"
 
 enum TargetType {
   FIXED
@@ -12,6 +14,7 @@ enum TargetType {
   PWFS1
   PWFS2
   OIWFS
+  AOWFS
 }
 
 type Target {
@@ -25,7 +28,7 @@ type Target {
   magnitude: Float
   "Magnitude band"
   band: String
-  "FIXED | SCIENCE | BLINDOFFSET | PWFS1 | PWFS2 | OIWFS"
+  "FIXED | SCIENCE | BLINDOFFSET | PWFS1 | PWFS2 | OIWFS | AOWFS"
   type: TargetType!
   "Wavelength"
   wavelength: Int
@@ -130,6 +133,7 @@ input ImportObservationTargetsInput {
   oiwfs: [TargetInput!]!
   pwfs1: [TargetInput!]!
   pwfs2: [TargetInput!]!
+  aowfs: [TargetInput!]!
 }
 
 input ImportObservationRotatorInput {
@@ -138,18 +142,34 @@ input ImportObservationRotatorInput {
   tracking: RotatorTrackingMode
 }
 
+"""
+The Altair parameters that come from the observation. The guide star magnitude comes from the AOWFS
+target that is selected. The other Altair parameters keep their values.
+"""
+input ImportObservationAltairInput {
+  pk: PosInt!
+  "Absent when the observation does not use Altair"
+  mode: AltairMode
+  "Absent selects the field lens automatically"
+  fieldLens: FieldLens
+  ndFilter: AltairNdFilter
+}
+
 input ImportObservationInput {
   configurationPk: PosInt!
   guideLoopPk: PosInt!
   observation: ObservationInput!
   targets: ImportObservationTargetsInput!
   rotator: ImportObservationRotatorInput!
+  "Absent when the site has no Altair"
+  altair: ImportObservationAltairInput
 }
 
 type ImportObservationResult {
   configuration: Configuration!
   rotator: Rotator!
   guideLoop: GuideLoop!
+  altairInstrument: AltairInstrument
 }
 
 type Mutation {

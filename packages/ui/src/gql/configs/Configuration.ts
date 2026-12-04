@@ -9,10 +9,12 @@ export const CONFIGURATION_FRAGMENT = graphql(`
     selectedOiTarget
     selectedP1Target
     selectedP2Target
+    selectedAoTarget
     selectedGuiderTarget
     oiGuidingType
     p1GuidingType
     p2GuidingType
+    aoGuidingType
     obsTitle
     obsId
     obsInstrument
@@ -47,10 +49,12 @@ export const UPDATE_CONFIGURATION = graphql(`
     $selectedOiTarget: Int
     $selectedP1Target: Int
     $selectedP2Target: Int
+    $selectedAoTarget: Int
     $selectedGuiderTarget: Int
     $oiGuidingType: GuidingType
     $p1GuidingType: GuidingType
     $p2GuidingType: GuidingType
+    $aoGuidingType: GuidingType
     $obsTitle: String
     $obsId: ObservationId
     $obsInstrument: Instrument
@@ -68,10 +72,12 @@ export const UPDATE_CONFIGURATION = graphql(`
       selectedOiTarget: $selectedOiTarget
       selectedP1Target: $selectedP1Target
       selectedP2Target: $selectedP2Target
+      selectedAoTarget: $selectedAoTarget
       selectedGuiderTarget: $selectedGuiderTarget
       oiGuidingType: $oiGuidingType
       p1GuidingType: $p1GuidingType
       p2GuidingType: $p2GuidingType
+      aoGuidingType: $aoGuidingType
       obsTitle: $obsTitle
       obsId: $obsId
       obsInstrument: $obsInstrument

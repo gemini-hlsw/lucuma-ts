@@ -1,3 +1,5 @@
+import { isNotNullish } from '@gemini-hlsw/lucuma-common-ui';
+import { useAltairInstrument, useUpdateAltairInstrument } from '@gql/configs/AltairInstrument';
 import { useConfiguration, useUpdateConfiguration } from '@gql/configs/Configuration';
 import type { TargetType } from '@gql/configs/gen/graphql';
 
@@ -12,7 +14,10 @@ export function TargetList({ targets, type }: { targets: ConfigsTarget[]; type?:
 
   const [updateConfiguration, { loading: updateLoading }] = useUpdateConfiguration();
 
-  const loading = configurationLoading || updateLoading;
+  const { data: altairInstrument, loading: altairLoading } = useAltairInstrument();
+  const [updateAltairInstrument, { loading: updateAltairLoading }] = useUpdateAltairInstrument();
+
+  const loading = configurationLoading || updateLoading || altairLoading || updateAltairLoading;
 
   let selectedTarget: number | null | undefined = null;
   switch (type) {
@@ -25,6 +30,9 @@ export function TargetList({ targets, type }: { targets: ConfigsTarget[]; type?:
     case 'PWFS2':
       selectedTarget = configuration?.selectedP2Target;
       break;
+    case 'AOWFS':
+      selectedTarget = configuration?.selectedAoTarget;
+      break;
 
     default:
     case 'SCIENCE':
@@ -35,8 +43,13 @@ export function TargetList({ targets, type }: { targets: ConfigsTarget[]; type?:
   }
 
   async function updateSelectedTarget(targetPk: number) {
-    if (configuration) {
-      await updateConfiguration({ variables: createUpdateSelectedTargetVariables(configuration.pk, type, targetPk) });
+    if (!configuration) return;
+    await updateConfiguration({ variables: createUpdateSelectedTargetVariables(configuration.pk, type, targetPk) });
+
+    // Altair uses the magnitude of the AOWFS target. The operator can still change it in the Altair panel.
+    const magnitude = targets.find((t) => t.pk === targetPk)?.magnitude;
+    if (type === 'AOWFS' && altairInstrument && isNotNullish(magnitude)) {
+      await updateAltairInstrument({ variables: { pk: altairInstrument.pk, guideStarMagnitude: magnitude } });
     }
   }
 

@@ -109,6 +109,10 @@ function targetTypeLabel(type: TargetType) {
 
     case 'PWFS2':
       return 'PWFS2';
+
+    case 'AOWFS':
+      return 'AOWFS';
+
     case 'SCIENCE':
       return 'Science';
     default:

@@ -1,12 +1,19 @@
 import { when } from '@gemini-hlsw/lucuma-common-ui';
+import { useAltairInstrument } from '@gql/configs/AltairInstrument';
 import { useCalParams } from '@gql/configs/CalParams';
 import { useConfiguration } from '@gql/configs/Configuration';
-import type { GuidingType, TargetType, UpdateConfigurationMutationVariables } from '@gql/configs/gen/graphql';
+import type {
+  FieldLens,
+  GuidingType,
+  TargetType,
+  UpdateConfigurationMutationVariables,
+} from '@gql/configs/gen/graphql';
 import { useConfiguredInstrument } from '@gql/configs/Instrument';
 import { useRotator } from '@gql/configs/Rotator';
 import { useTargets } from '@gql/configs/Target';
 import type { CassRotator } from '@gql/odb/gen/graphql';
 import type {
+  AltairConfigInput,
   AzElTargetInput,
   BaffleConfigInput,
   GuiderConfig,
@@ -25,6 +32,7 @@ import type {
 import { useServerConfigValue } from '@gql/server/ServerConfiguration';
 
 import type {
+  AltairInstrument,
   CalParams,
   Configuration,
   Fpu,
@@ -154,6 +162,34 @@ function createGuiderConfig(target: Target, guidingType: GuidingType): GuiderCon
   };
 }
 
+/**
+ * The field lens position that Altair uses. The laser modes always use the field lens, so there a stored Out
+ * position selects it automatically (null).
+ */
+export function altairFieldLens(altair: Pick<AltairInstrument, 'mode' | 'fieldLens'>): FieldLens | null {
+  const isLgs = altair.mode === 'LGS' || altair.mode === 'LGS_P1';
+  return isLgs && altair.fieldLens === 'OUT' ? null : (altair.fieldLens ?? null);
+}
+
+/**
+ * Create the Altair configuration, if the observation uses Altair.
+ */
+export function createAltairConfigInput(altair: AltairInstrument | null | undefined): AltairConfigInput | undefined {
+  if (!altair?.mode) return undefined;
+  return {
+    mode: altair.mode,
+    fieldLens: altairFieldLens(altair),
+    ndFilter: altair.ndFilter,
+    guideStarMagnitude: altair.guideStarMagnitude,
+    seeing: altair.seeing,
+    windSpeed: altair.windSpeed,
+    beamSplitter: altair.beamSplitter,
+    deployAdc: altair.deployAdc,
+    adjustAdc: altair.adjustAdc,
+    force: altair.force,
+  };
+}
+
 export function createTcsConfigInput(
   instrument: InstrumentConfig,
   rotator: Rotator,
@@ -171,8 +207,11 @@ export function createTcsConfigInput(
     | 'oiGuidingType'
     | 'p1GuidingType'
     | 'p2GuidingType'
+    | 'aoGuidingType'
     | 'programLabel'
   >,
+  aoTarget?: Target,
+  altair?: AltairInstrument | null,
 ): TcsConfigInput {
   const rotatorInput = createRotatorTrackingInput(rotator);
 
@@ -184,6 +223,8 @@ export function createTcsConfigInput(
 
   const lightSinkVariant = createLightSinkVariant(instrument.name, configuration.fpu);
 
+  const altairInput = createAltairConfigInput(altair);
+
   return {
     instrument: instrument.name,
     instParams: instrumentInput,
@@ -193,6 +234,8 @@ export function createTcsConfigInput(
     oiwfs: when(oiTarget, (t) => createGuiderConfig(t, configuration.oiGuidingType)),
     pwfs1: when(p1Target, (t) => createGuiderConfig(t, configuration.p1GuidingType)),
     pwfs2: when(p2Target, (t) => createGuiderConfig(t, configuration.p2GuidingType)),
+    altair: altairInput,
+    aowfs: when(altairInput && aoTarget, (t) => createGuiderConfig(t, configuration.aoGuidingType)),
     programLabel: configuration.programLabel,
     lightSinkVariant,
   };
@@ -225,12 +268,15 @@ export function useTcsConfigInput():
   const rotator = rotatorData?.rotator;
 
   const { data: targetsData, loading: targetsLoading } = useTargets();
-  const { baseTargets, oiTargets, p1Targets, p2Targets } = targetsData;
+  const { baseTargets, oiTargets, p1Targets, p2Targets, aoTargets } = targetsData;
 
   const { data: calParamsData, loading: calParamsLoading } = useCalParams(site);
   const calParams = calParamsData?.calParams;
 
-  const loading = configurationLoading || instrumentLoading || rotatorLoading || targetsLoading || calParamsLoading;
+  const { data: altair, loading: altairLoading } = useAltairInstrument();
+
+  const loading =
+    configurationLoading || instrumentLoading || rotatorLoading || targetsLoading || calParamsLoading || altairLoading;
 
   const baseTarget = baseTargets.find((t) => t.pk === configuration?.selectedTarget);
 
@@ -255,6 +301,11 @@ export function useTcsConfigInput():
   const oiTarget = oiTargets.find((t) => t.pk === configuration?.selectedOiTarget);
   const p1Target = p1Targets.find((t) => t.pk === configuration?.selectedP1Target);
   const p2Target = p2Targets.find((t) => t.pk === configuration?.selectedP2Target);
+  const aoTarget = aoTargets.find((t) => t.pk === configuration?.selectedAoTarget);
+
+  if (altair?.mode === 'NGS' && !aoTarget) {
+    return { data: undefined, loading, detail: 'No AOWFS target for Altair NGS mode' };
+  }
 
   const data = createTcsConfigInput(
     instrument,
@@ -265,6 +316,8 @@ export function useTcsConfigInput():
     p2Target,
     calParams,
     configuration,
+    aoTarget,
+    altair,
   );
 
   return { data, loading, detail: undefined };
@@ -277,7 +330,13 @@ export function createUpdateSelectedTargetVariables(
 ) {
   const variables: Pick<
     UpdateConfigurationMutationVariables,
-    'pk' | 'selectedOiTarget' | 'selectedP1Target' | 'selectedP2Target' | 'selectedTarget' | 'selectedGuiderTarget'
+    | 'pk'
+    | 'selectedOiTarget'
+    | 'selectedP1Target'
+    | 'selectedP2Target'
+    | 'selectedAoTarget'
+    | 'selectedTarget'
+    | 'selectedGuiderTarget'
   > = { pk: configurationPk };
   switch (type) {
     case 'OIWFS':
@@ -291,6 +350,10 @@ export function createUpdateSelectedTargetVariables(
     case 'PWFS2':
       variables.selectedGuiderTarget = targetPk;
       variables.selectedP2Target = targetPk;
+      break;
+    case 'AOWFS':
+      // The AOWFS target is not part of the guider target swap
+      variables.selectedAoTarget = targetPk;
       break;
     default:
     case 'SCIENCE':

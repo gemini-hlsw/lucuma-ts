@@ -1,15 +1,20 @@
+import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
+import { makeCache } from '@gql/ApolloConfigs';
+import { GET_ALTAIR_INSTRUMENT } from '@gql/configs/AltairInstrument';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import type { ImportObservationInput } from '@gql/configs/gen/graphql';
 import { GET_GUIDE_LOOP } from '@gql/configs/GuideLoop';
 import { GET_ROTATOR } from '@gql/configs/Rotator';
 import { DO_IMPORT_OBSERVATION } from '@gql/configs/Target';
 import { GET_CENTRAL_WAVELENGTH, GET_GUIDE_ENVIRONMENT } from '@gql/odb/Observation';
+import { SERVER_CONFIGURATION } from '@gql/server/ServerConfiguration';
 import type { MockedResponseOf } from '@gql/util';
 import { describe, expect, it, type Mock } from 'vitest';
 import { renderHook, type RenderHookResult } from 'vitest-browser-react';
 
 import {
+  createAltairInstrument,
   createConfiguration,
   createDeclination,
   createGuideLoop,
@@ -24,6 +29,7 @@ import {
   createProperMotionRA,
   createRightAscension,
   createRotator,
+  createServerConfiguration,
 } from '@/test/create';
 import type { OdbObservation } from '@/types';
 
@@ -34,11 +40,7 @@ describe(useImportObservation, () => {
   let callback: Mock;
   beforeEach(async () => {
     callback = vi.fn();
-    sut = await renderHook(() => useImportObservation(), {
-      wrapper: ({ children }) => (
-        <MockedProvider mocks={[...mocks, doImportObservationMock]}>{children}</MockedProvider>
-      ),
-    });
+    sut = await renderImportObservation([...mocks, doImportObservationMock]);
     await expect.poll(() => sut.result.current[1].loading).toBe(false);
   });
 
@@ -111,22 +113,66 @@ describe(useImportObservation, () => {
           ],
           pwfs1: [],
           pwfs2: [],
+          aowfs: [],
         },
+        // The observation does not use Altair, so the mode is cleared
+        altair: { pk: 1 },
       },
     });
   });
 
+  it('should import the Altair configuration and AOWFS target', async () => {
+    const mocksWithAltair = mocks.map((mock) =>
+      mock.request.query === GET_GUIDE_ENVIRONMENT ? guideEnvironmentWithAltairMock : mock,
+    );
+    const sutWithAltair = await renderImportObservation([...mocksWithAltair, doImportObservationMock]);
+    await expect.poll(() => sutWithAltair.result.current[1].loading).toBe(false);
+
+    const [importObservation] = sutWithAltair.result.current;
+    await sutWithAltair.act(async () => {
+      await importObservation(selectedObservation);
+    });
+
+    const firstCall = doImportObservationMock.request.variables.mock.calls[0];
+    expect(firstCall).toBeDefined();
+    const variables = firstCall![0] as { input: ImportObservationInput };
+
+    expect(variables.input.targets.oiwfs).toHaveLength(0);
+    expect(variables.input.targets.aowfs).toStrictEqual([
+      expect.objectContaining({ id: 't-1', name: 'AOWFS star', type: 'AOWFS', magnitude: 11.5 }),
+    ]);
+    expect(variables.input.altair).toStrictEqual({
+      pk: 1,
+      mode: 'NGS',
+      fieldLens: 'IN',
+      ndFilter: 'OUT',
+    });
+  });
+
+  it('should not import at Gemini North when the Altair instrument failed to load', async () => {
+    const mocksWithAltairError = mocks.map((mock) =>
+      mock.request.query === GET_ALTAIR_INSTRUMENT
+        ? { request: mock.request, error: new Error('Network error') }
+        : mock,
+    );
+    const sutWithAltairError = await renderImportObservation([...mocksWithAltairError, doImportObservationMock]);
+    await expect.poll(() => sutWithAltairError.result.current[1].loading).toBe(false);
+
+    const [importObservation] = sutWithAltairError.result.current;
+    await sutWithAltairError.act(async () => {
+      await importObservation(selectedObservation);
+    });
+
+    expect(doImportObservationMock.request.variables).not.toHaveBeenCalled();
+  });
+
   it('should place basePosition first and avoid duplicates from asterism', async () => {
     const mocksWithoutGuideEnvironment = mocks.filter((mock) => mock.request.query !== GET_GUIDE_ENVIRONMENT);
-    const sutWithBasePosition = await renderHook(() => useImportObservation(), {
-      wrapper: ({ children }) => (
-        <MockedProvider
-          mocks={[...mocksWithoutGuideEnvironment, guideEnvironmentWithBasePositionMock, doImportObservationMock]}
-        >
-          {children}
-        </MockedProvider>
-      ),
-    });
+    const sutWithBasePosition = await renderImportObservation([
+      ...mocksWithoutGuideEnvironment,
+      guideEnvironmentWithBasePositionMock,
+      doImportObservationMock,
+    ]);
     await expect.poll(() => sutWithBasePosition.result.current[1].loading).toBe(false);
 
     const [importObservation] = sutWithBasePosition.result.current;
@@ -161,11 +207,7 @@ describe(useImportObservation, () => {
       if (mock.request.query === GET_CENTRAL_WAVELENGTH) return centralWavelengthNoConfigMock;
       return mock;
     });
-    const sutWithVisitor = await renderHook(() => useImportObservation(), {
-      wrapper: ({ children }) => (
-        <MockedProvider mocks={[...mocksWithVisitor, doImportObservationMock]}>{children}</MockedProvider>
-      ),
-    });
+    const sutWithVisitor = await renderImportObservation([...mocksWithVisitor, doImportObservationMock]);
     await expect.poll(() => sutWithVisitor.result.current[1].loading).toBe(false);
 
     const [importObservation] = sutWithVisitor.result.current;
@@ -183,19 +225,11 @@ describe(useImportObservation, () => {
 
   it('should use Base position name for coordinate-only basePosition', async () => {
     const mocksWithoutGuideEnvironment = mocks.filter((mock) => mock.request.query !== GET_GUIDE_ENVIRONMENT);
-    const sutWithCoordinateBasePosition = await renderHook(() => useImportObservation(), {
-      wrapper: ({ children }) => (
-        <MockedProvider
-          mocks={[
-            ...mocksWithoutGuideEnvironment,
-            guideEnvironmentWithCoordinateOnlyBasePositionMock,
-            doImportObservationMock,
-          ]}
-        >
-          {children}
-        </MockedProvider>
-      ),
-    });
+    const sutWithCoordinateBasePosition = await renderImportObservation([
+      ...mocksWithoutGuideEnvironment,
+      guideEnvironmentWithCoordinateOnlyBasePositionMock,
+      doImportObservationMock,
+    ]);
     await expect.poll(() => sutWithCoordinateBasePosition.result.current[1].loading).toBe(false);
 
     const [importObservation] = sutWithCoordinateBasePosition.result.current;
@@ -365,6 +399,7 @@ const mocks = [
           observingMode: null,
           targetEnvironment: {
             cassRotator: 'FOLLOWING',
+            altair: null,
             basePosition: null,
             guideEnvironment: {
               posAngle: {
@@ -419,7 +454,72 @@ const mocks = [
       },
     },
   } satisfies MockedResponseOf<typeof GET_GUIDE_LOOP>,
+  {
+    request: {
+      query: GET_ALTAIR_INSTRUMENT,
+      variables: () => true,
+    },
+    result: {
+      data: {
+        altairInstrument: createAltairInstrument(),
+      },
+    },
+  } satisfies MockedResponseOf<typeof GET_ALTAIR_INSTRUMENT>,
 ];
+
+const guideEnvironmentWithAltairMock = {
+  request: {
+    query: GET_GUIDE_ENVIRONMENT,
+    variables: () => true,
+  },
+  result: (arg: { obsId: string }) => ({
+    data: {
+      observation: {
+        __typename: 'Observation',
+        id: arg.obsId,
+        observingMode: null,
+        targetEnvironment: {
+          cassRotator: 'FOLLOWING',
+          altair: {
+            __typename: 'Altair',
+            mode: 'NGS',
+            explicitFieldLens: 'IN',
+            ndFilter: 'OUT',
+          },
+          basePosition: null,
+          guideEnvironment: {
+            posAngle: {
+              hms: '00:00:00.000000',
+              degrees: 0,
+              __typename: 'Angle',
+            },
+            guideTargets: [
+              {
+                probe: 'ALTAIR_AOWFS',
+                name: 'AOWFS star',
+                sidereal: createOdbSidereal({ ra: mayallRa }),
+                sourceProfile: {
+                  point: {
+                    bandNormalized: {
+                      brightnesses: [{ band: 'R', value: '11.5', __typename: 'BandBrightnessIntegrated' }],
+                      __typename: 'BandNormalizedIntegrated',
+                    },
+                    __typename: 'SpectralDefinitionIntegrated',
+                  },
+                  __typename: 'SourceProfile',
+                },
+                nonsidereal: null,
+                __typename: 'GuideTarget',
+              },
+            ],
+            __typename: 'GuideEnvironment',
+          },
+          __typename: 'TargetEnvironment',
+        },
+      },
+    },
+  }),
+} satisfies MockedResponseOf<typeof GET_GUIDE_ENVIRONMENT>;
 
 const guideEnvironmentWithBasePositionMock = {
   request: {
@@ -434,6 +534,7 @@ const guideEnvironmentWithBasePositionMock = {
         observingMode: null,
         targetEnvironment: {
           cassRotator: 'FIXED',
+          altair: null,
           basePosition: {
             __typename: 'BasePosition',
             type: 'EXPLICIT_BASE',
@@ -471,6 +572,7 @@ const guideEnvironmentWithCoordinateOnlyBasePositionMock = {
         observingMode: null,
         targetEnvironment: {
           cassRotator: 'FOLLOWING',
+          altair: null,
           basePosition: {
             __typename: 'BasePosition',
             type: 'EXPLICIT_BASE',
@@ -533,6 +635,7 @@ const guideEnvironmentWithVisitorMock = {
         },
         targetEnvironment: {
           cassRotator: 'FOLLOWING',
+          altair: null,
           basePosition: null,
           guideEnvironment: {
             posAngle: {
@@ -562,7 +665,27 @@ const doImportObservationMock = {
         configuration: createConfiguration(),
         rotator: createRotator(),
         guideLoop: createGuideLoop(),
+        altairInstrument: createAltairInstrument(),
       },
     },
   },
 } satisfies MockedResponseOf<typeof DO_IMPORT_OBSERVATION>;
+
+/**
+ * Render the hook with the given mocks. The cache holds the server configuration, as in the app, so the hook
+ * does not suspend.
+ */
+function renderImportObservation(mocks: MockLink.MockedResponse[]) {
+  const cache = makeCache();
+  cache.writeQuery({
+    query: SERVER_CONFIGURATION,
+    data: { serverConfiguration: createServerConfiguration() },
+  });
+  return renderHook(() => useImportObservation(), {
+    wrapper: ({ children }) => (
+      <MockedProvider mocks={mocks} cache={cache}>
+        {children}
+      </MockedProvider>
+    ),
+  });
+}

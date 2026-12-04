@@ -1,11 +1,13 @@
 import { isNotNullish, parseNumber, when } from '@gemini-hlsw/lucuma-common-ui';
+import { useAltairInstrument } from '@gql/configs/AltairInstrument';
 import { useConfiguration } from '@gql/configs/Configuration';
-import type { TargetInput, TargetType } from '@gql/configs/gen/graphql';
+import type { ImportObservationAltairInput, TargetInput, TargetType } from '@gql/configs/gen/graphql';
 import { useGetGuideLoop } from '@gql/configs/GuideLoop';
 import { useRotator } from '@gql/configs/Rotator';
 import { useDoImportObservation } from '@gql/configs/Target';
 import type {
   BasePositionItemFragment as BasePosition,
+  GuideEnvironmentQuery,
   ObservationItemFragment as OdbObservation,
   TargetItemFragment as OdbTarget,
 } from '@gql/odb/gen/graphql';
@@ -24,6 +26,7 @@ export function useImportObservation() {
   const rotator = rotatorData?.rotator;
   const { data: guideLoopData, loading: guideLoopLoading } = useGetGuideLoop();
   const guideLoop = guideLoopData?.guideLoop;
+  const { data: altairInstrument, loading: altairLoading, hasAltair } = useAltairInstrument();
 
   const [getGuideEnvironment, { loading: getGuideEnvironmentLoading }] = useGetGuideEnvironment();
   const [getCentralWavelength, { loading: getCentralWavelengthLoading }] = useGetCentralWavelength();
@@ -38,10 +41,12 @@ export function useImportObservation() {
     getCentralWavelengthLoading ||
     doImportObservationLoading ||
     guideLoopLoading ||
+    altairLoading ||
     isPending;
 
   function importObservation(selectedObservation: OdbObservation): Promise<void> {
-    if (!configuration || !rotator || !guideLoop) return Promise.resolve();
+    // At a site with Altair, an import without it keeps the Altair mode of the previous observation
+    if (!configuration || !rotator || !guideLoop || (hasAltair && !altairInstrument)) return Promise.resolve();
 
     return startTransition(async () => {
       // First try to get a central wavelength associated to the observation
@@ -68,7 +73,7 @@ export function useImportObservation() {
         wavelength,
       );
 
-      const { oiwfs, pwfs1, pwfs2 } = extractGuideTargets(guideEnv.data);
+      const { oiwfs, pwfs1, pwfs2, aowfs } = extractGuideTargets(guideEnv.data);
 
       await doImportObservation({
         variables: {
@@ -89,7 +94,9 @@ export function useImportObservation() {
               oiwfs,
               pwfs1,
               pwfs2,
+              aowfs,
             },
+            altair: when(altairInstrument, ({ pk }) => createAltairInput(pk, guideEnv.data)),
             rotator: {
               pk: rotator.pk,
               angle: when(guideEnv.data?.observation?.targetEnvironment.guideEnvironment.posAngle.degrees, parseNumber),
@@ -102,6 +109,23 @@ export function useImportObservation() {
   }
 
   return [importObservation, { loading }] as const;
+}
+
+/**
+ * The Altair parameters that come from the observation. Without Altair in the observation the mode is
+ * absent, which clears it.
+ */
+function createAltairInput(
+  pk: number,
+  guideEnvironment: GuideEnvironmentQuery | undefined,
+): ImportObservationAltairInput {
+  const altair = guideEnvironment?.observation?.targetEnvironment.altair;
+  return {
+    pk,
+    mode: altair?.mode,
+    fieldLens: altair?.explicitFieldLens,
+    ndFilter: altair?.ndFilter,
+  };
 }
 
 function createBaseTarget(target: OdbTarget, type: TargetType, wavelength: number | undefined): TargetInput {

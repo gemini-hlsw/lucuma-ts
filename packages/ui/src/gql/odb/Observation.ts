@@ -198,6 +198,14 @@ export function useObservationsByState(options: OptionsOf<typeof GET_OBSERVATION
   return useAllPages(result, 'observations');
 }
 
+export const ALTAIR_FRAGMENT = graphql(`
+  fragment AltairItem on Altair {
+    mode
+    explicitFieldLens
+    ndFilter
+  }
+`);
+
 export const GET_GUIDE_ENVIRONMENT = graphql(`
   # eslint-disable @graphql-eslint/selection-set-depth
   query GuideEnvironment($obsId: ObservationId!) {
@@ -210,6 +218,9 @@ export const GET_GUIDE_ENVIRONMENT = graphql(`
       }
       targetEnvironment {
         cassRotator
+        altair {
+          ...AltairItem
+        }
         basePosition {
           ...BasePositionItem
         }

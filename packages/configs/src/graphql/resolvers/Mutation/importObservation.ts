@@ -1,5 +1,6 @@
 import type { Target, WfsType } from '../../../prisma/gen/client.ts';
 import type { ConfigurationUpdateInput, GuideLoopUpdateInput } from '../../../prisma/gen/models.ts';
+import { INITIAL_ALTAIR_INSTRUMENT } from '../../../prisma/queries/init/instruments.ts';
 import { firstIfOnlyOne } from '../../../util.ts';
 import type { Configuration, MutationResolvers, TargetInput, TargetType } from './../../gen/types.generated.js';
 
@@ -10,7 +11,7 @@ export const importObservation: NonNullable<MutationResolvers['importObservation
 ) =>
   // Use a transaction to ensure all operations complete successfully together
   prisma.$transaction(async (prisma) => {
-    const { configurationPk, rotator, observation, targets, guideLoopPk } = input;
+    const { configurationPk, rotator, observation, targets, guideLoopPk, altair } = input;
 
     const { count } = await prisma.target.deleteMany({
       where: {},
@@ -20,15 +21,16 @@ export const importObservation: NonNullable<MutationResolvers['importObservation
     //
     // Targets
     //
-    const newTargets: Pick<Target, 'pk' | 'type'>[] = [];
+    const newTargets: Pick<Target, 'pk' | 'type' | 'magnitude'>[] = [];
     const newTargetsToCreate = [
       ...targets.base,
       ...targets.oiwfs.map(setWfs('OIWFS')),
       ...targets.pwfs1.map(setWfs('PWFS1')),
       ...targets.pwfs2.map(setWfs('PWFS2')),
+      ...targets.aowfs.map(setWfs('AOWFS')),
     ];
     log.debug(
-      `Creating ${newTargetsToCreate.length} targets (${targets.base.length} base), (${targets.oiwfs.length} OIWFS), (${targets.pwfs1.length} PWFS1), (${targets.pwfs2.length} PWFS2) for observation import`,
+      `Creating ${newTargetsToCreate.length} targets (${targets.base.length} base), (${targets.oiwfs.length} OIWFS), (${targets.pwfs1.length} PWFS1), (${targets.pwfs2.length} PWFS2), (${targets.aowfs.length} AOWFS) for observation import`,
     );
     for (const t of newTargetsToCreate) {
       // Create each target individually to handle sidereal and nonsidereal relations
@@ -42,6 +44,7 @@ export const importObservation: NonNullable<MutationResolvers['importObservation
           select: {
             pk: true,
             type: true,
+            magnitude: true,
           },
         }),
       );
@@ -57,6 +60,7 @@ export const importObservation: NonNullable<MutationResolvers['importObservation
     const selectedOiTarget = firstIfOnlyOne(newTargets.filter((t) => t.type === 'OIWFS'))?.pk;
     const selectedP1Target = firstIfOnlyOne(newTargets.filter((t) => t.type === 'PWFS1'))?.pk;
     const selectedP2Target = firstIfOnlyOne(newTargets.filter((t) => t.type === 'PWFS2'))?.pk;
+    const selectedAoTarget = firstIfOnlyOne(newTargets.filter((t) => t.type === 'AOWFS'))?.pk;
     const selectedGuiderTarget = firstIfOnlyOne([selectedOiTarget, selectedP1Target, selectedP2Target].filter(Boolean));
     const configurationData: ConfigurationUpdateInput = {
       obsId: observation.id,
@@ -72,6 +76,7 @@ export const importObservation: NonNullable<MutationResolvers['importObservation
       selectedOiTarget: selectedOiTarget ?? null,
       selectedP1Target: selectedP1Target ?? null,
       selectedP2Target: selectedP2Target ?? null,
+      selectedAoTarget: selectedAoTarget ?? null,
       selectedGuiderTarget: selectedGuiderTarget ?? null,
       fpu: observation.fpu ?? null,
     };
@@ -101,8 +106,8 @@ export const importObservation: NonNullable<MutationResolvers['importObservation
       m2ComaM1CorrectionsSource: selectedGuideSource ?? '',
     };
 
-    // Update configuration, guide loop, and rotator in parallel
-    const [configuration, newRotator, guideLoop] = await Promise.all([
+    // Update configuration, guide loop, rotator and Altair in parallel
+    const [configuration, newRotator, guideLoop, altairInstrument] = await Promise.all([
       prisma.configuration.update({
         where: { pk: configurationPk },
         data: configurationData,
@@ -115,11 +120,27 @@ export const importObservation: NonNullable<MutationResolvers['importObservation
         where: { pk: guideLoopPk },
         data: guideLoopData,
       }),
+      // Only the Altair parameters that come from the observation change, the operator sets the others
+      altair
+        ? prisma.altairInstrument.update({
+            where: { pk: altair.pk },
+            data: {
+              mode: altair.mode ?? null,
+              fieldLens: altair.fieldLens ?? null,
+              ndFilter: altair.ndFilter ?? 'OUT',
+              // The magnitude is only known for the AOWFS target that is selected automatically. Otherwise reset it,
+              // so the magnitude of the previous observation does not stay.
+              guideStarMagnitude:
+                newTargets.find((t) => t.pk === selectedAoTarget)?.magnitude ??
+                INITIAL_ALTAIR_INSTRUMENT.guideStarMagnitude,
+            },
+          })
+        : null,
       prisma.instrument.deleteMany({ where: { name: observation.instrument, isTemporary: true } }),
     ]);
 
     log.debug(`Observation import for ${observation.id} completed`);
-    return { configuration, rotator: newRotator, guideLoop };
+    return { configuration, rotator: newRotator, guideLoop, altairInstrument };
   });
 
 /**

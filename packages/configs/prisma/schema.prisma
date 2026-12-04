@@ -20,10 +20,12 @@ model Configuration {
   selectedOiTarget     Int?
   selectedP1Target     Int?
   selectedP2Target     Int?
+  selectedAoTarget     Int?
   selectedGuiderTarget Int?
   oiGuidingType        GuidingType       @default(NORMAL)
   p1GuidingType        GuidingType       @default(NORMAL)
   p2GuidingType        GuidingType       @default(NORMAL)
+  aoGuidingType        GuidingType       @default(NORMAL)
   obsTitle             String?
   obsId                String?
   obsInstrument        String?
@@ -137,6 +139,7 @@ enum TargetType {
   OIWFS
   PWFS1
   PWFS2
+  AOWFS
 }
 
 enum Fpu {
@@ -273,17 +276,41 @@ enum Status {
 }
 
 model AltairInstrument {
-  pk             Int     @id @default(autoincrement())
-  beamsplitter   String
-  startMagnitude Float
-  seeing         Float
-  windSpeed      Float
-  forceMode      Boolean
-  ndFilter       Boolean
-  fieldLens      Boolean
-  deployAdc      Boolean
-  adjustAdc      Boolean
-  lgs            Boolean
+  pk                 Int                @id @default(autoincrement())
+  /// Null when the observation does not use Altair
+  mode               AltairMode?
+  /// Null selects the field lens automatically
+  fieldLens          FieldLens?
+  ndFilter           AltairNdFilter     @default(OUT)
+  guideStarMagnitude Float
+  seeing             Float
+  windSpeed          Float
+  beamSplitter       AltairBeamSplitter @default(BS_850_2500)
+  deployAdc          Boolean
+  adjustAdc          Boolean
+  force              Boolean
+}
+
+enum AltairMode {
+  NGS
+  LGS
+  LGS_P1
+}
+
+enum FieldLens {
+  IN
+  OUT
+}
+
+enum AltairNdFilter {
+  IN
+  OUT
+}
+
+enum AltairBeamSplitter {
+  BS_589
+  BS_850_2500
+  BS_850_5000
 }
 
 model GemsInstrument {

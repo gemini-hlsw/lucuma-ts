@@ -1,4 +1,5 @@
 import type { ImportObservationInput } from '../graphql/gen/types.generated.ts';
+import { INITIAL_ALTAIR_INSTRUMENT } from '../prisma/queries/init/instruments.ts';
 import { test } from './setup.ts';
 
 describe('importObservation', () => {
@@ -33,6 +34,7 @@ describe('importObservation', () => {
             oiwfs: [],
             pwfs1: [],
             pwfs2: [],
+            aowfs: [],
           },
           rotator: { pk: 1, angle: 1.1, tracking: 'TRACKING' },
         } satisfies ImportObservationInput,
@@ -58,6 +60,8 @@ describe('importObservation', () => {
       oiGuidingType: 'NORMAL',
       p1GuidingType: 'NORMAL',
       p2GuidingType: 'NORMAL',
+      aoGuidingType: 'NORMAL',
+      selectedAoTarget: null,
       selectedGuiderTarget: null,
       selectedOiTarget: null,
       selectedP1Target: null,
@@ -122,6 +126,7 @@ describe('importObservation', () => {
             ],
             pwfs1: [],
             pwfs2: [],
+            aowfs: [],
           },
           rotator: { pk: 1, angle: 2.2, tracking: 'TRACKING' },
         } satisfies ImportObservationInput,
@@ -163,6 +168,8 @@ describe('importObservation', () => {
       oiGuidingType: 'NORMAL',
       p1GuidingType: 'NORMAL',
       p2GuidingType: 'NORMAL',
+      aoGuidingType: 'NORMAL',
+      selectedAoTarget: null,
       selectedGuiderTarget: 3,
       selectedOiTarget: 3,
       selectedP1Target: null,
@@ -222,6 +229,7 @@ describe('importObservation', () => {
               },
             ],
             pwfs2: [],
+            aowfs: [],
           },
           rotator: { pk: 1, angle: 3.1, tracking: 'TRACKING' },
         } satisfies ImportObservationInput,
@@ -274,6 +282,7 @@ describe('importObservation', () => {
             oiwfs: [],
             pwfs1: [],
             pwfs2: [],
+            aowfs: [],
           },
           rotator: { pk: 1, angle: 2.5, tracking: 'TRACKING' },
         } satisfies ImportObservationInput,
@@ -334,6 +343,7 @@ describe('importObservation', () => {
               },
             ],
             pwfs2: [],
+            aowfs: [],
           },
           rotator: { pk: 1, angle: 2.7, tracking: 'TRACKING' },
         } satisfies ImportObservationInput,
@@ -385,6 +395,7 @@ describe('importObservation', () => {
                 },
               },
             ],
+            aowfs: [],
           },
           rotator: { pk: 1, angle: 3.5, tracking: 'TRACKING' },
         } satisfies ImportObservationInput,
@@ -405,6 +416,113 @@ describe('importObservation', () => {
       daytimeMode: true,
       probeTracking: 'NONE',
       lightPath: 'Sky ➡ AO ➡ AC',
+    });
+  });
+
+  test('imports the Altair configuration and AOWFS target', async ({ executeGraphql, prisma }) => {
+    await prisma.altairInstrument.update({ where: { pk: 1 }, data: { seeing: 0.5, windSpeed: 12, force: true } });
+
+    await executeGraphql({
+      query,
+      variables: {
+        input: {
+          configurationPk: 1,
+          guideLoopPk: 1,
+          observation: {
+            id: 'o-1000',
+            title: 'obs title 1000',
+            instrument: 'GNIRS',
+          },
+          targets: {
+            base: [],
+            oiwfs: [],
+            pwfs1: [],
+            pwfs2: [],
+            aowfs: [{ id: 't-1000', name: 'AOWFS Target', magnitude: 12.5, sidereal: { coord1: 70, coord2: 80 } }],
+          },
+          rotator: { pk: 1, angle: 0, tracking: 'TRACKING' },
+          altair: { pk: 1, mode: 'NGS', fieldLens: 'IN', ndFilter: 'IN' },
+        } satisfies ImportObservationInput,
+      },
+    });
+
+    const aoTarget = await prisma.target.findFirst({ where: { type: 'AOWFS' } });
+    expect(aoTarget).toMatchObject({ id: 't-1000', name: 'AOWFS Target' });
+    expect(await prisma.configuration.findUnique({ where: { pk: 1 } })).toMatchObject({
+      selectedAoTarget: aoTarget?.pk,
+    });
+    expect(await prisma.altairInstrument.findUnique({ where: { pk: 1 } })).toStrictEqual({
+      pk: 1,
+      mode: 'NGS',
+      fieldLens: 'IN',
+      ndFilter: 'IN',
+      guideStarMagnitude: 12.5,
+      // The operator parameters keep their values
+      seeing: 0.5,
+      windSpeed: 12,
+      beamSplitter: 'BS_850_2500',
+      deployAdc: true,
+      adjustAdc: true,
+      force: true,
+    });
+  });
+
+  test('resets the Altair guide star magnitude without a single AOWFS target', async ({ executeGraphql, prisma }) => {
+    await prisma.altairInstrument.update({ where: { pk: 1 }, data: { guideStarMagnitude: 8 } });
+    const aowfsTarget = (id: string, magnitude: number) => ({
+      id,
+      name: `AOWFS Target ${id}`,
+      magnitude,
+      sidereal: { coord1: 70, coord2: 80 },
+    });
+
+    await executeGraphql({
+      query,
+      variables: {
+        input: {
+          configurationPk: 1,
+          guideLoopPk: 1,
+          observation: { id: 'o-1050', title: 'obs title 1050', instrument: 'GNIRS' },
+          targets: {
+            base: [],
+            oiwfs: [],
+            pwfs1: [],
+            pwfs2: [],
+            aowfs: [aowfsTarget('t-1050', 12.5), aowfsTarget('t-1051', 13.5)],
+          },
+          rotator: { pk: 1, angle: 0, tracking: 'TRACKING' },
+          altair: { pk: 1, mode: 'NGS' },
+        } satisfies ImportObservationInput,
+      },
+    });
+
+    expect(await prisma.configuration.findUnique({ where: { pk: 1 } })).toMatchObject({ selectedAoTarget: null });
+    expect(await prisma.altairInstrument.findUnique({ where: { pk: 1 } })).toMatchObject({
+      guideStarMagnitude: INITIAL_ALTAIR_INSTRUMENT.guideStarMagnitude,
+    });
+  });
+
+  test('clears the Altair mode when the observation does not use Altair', async ({ executeGraphql, prisma }) => {
+    await prisma.altairInstrument.update({ where: { pk: 1 }, data: { mode: 'LGS', fieldLens: 'IN' } });
+
+    await executeGraphql({
+      query,
+      variables: {
+        input: {
+          configurationPk: 1,
+          guideLoopPk: 1,
+          observation: { id: 'o-1100', title: 'obs title 1100', instrument: 'GMOS_NORTH' },
+          targets: { base: [], oiwfs: [], pwfs1: [], pwfs2: [], aowfs: [] },
+          rotator: { pk: 1, angle: 0, tracking: 'TRACKING' },
+          altair: { pk: 1 },
+        } satisfies ImportObservationInput,
+      },
+    });
+
+    expect(await prisma.altairInstrument.findUnique({ where: { pk: 1 } })).toMatchObject({
+      mode: null,
+      fieldLens: null,
+      ndFilter: 'OUT',
     });
   });
 
@@ -436,6 +554,7 @@ describe('importObservation', () => {
             oiwfs: [],
             pwfs1: [],
             pwfs2: [],
+            aowfs: [],
           },
           rotator: { pk: 1, angle: 3.3, tracking: 'TRACKING' },
         } satisfies ImportObservationInput,
