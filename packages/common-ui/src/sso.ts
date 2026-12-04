@@ -7,7 +7,7 @@
  *   POST /api/v1/refresh-token   → fresh JWT (text body) from the session cookie
  *   POST /api/v1/auth-as-guest   → guest JWT
  *   GET  /auth/v1/stage1?state=  → ORCID login redirect
- *   GET  /auth/v1/set-role?role= → switch active role (then refresh)
+ *   POST /auth/v1/set-role?role= → switch active role (then refresh)
  *   POST /api/v1/logout          → clear the session
  *
  * All are cookie-based, so every call sends credentials. `refreshToken` and
@@ -82,7 +82,7 @@ function sameOriginOr(root: URL, returnTo: string): URL {
 export async function setActiveRole(ssoUri: string, roleId: string): Promise<void> {
   const url = new URL('/auth/v1/set-role', ssoUri);
   url.searchParams.set('role', roleId);
-  const res = await fetch(url, { method: 'GET', credentials: 'include' });
+  const res = await fetch(url, { method: 'POST', credentials: 'include' });
   if (!res.ok) throw new Error(`SSO rejected the role switch (${await failureDetail(res)}).`);
 }
 

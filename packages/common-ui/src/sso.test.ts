@@ -95,6 +95,15 @@ describe(setActiveRole, () => {
     await expect(setActiveRole(SSO, 'r-1')).resolves.toBeUndefined();
   });
 
+  it('POSTs the role to set-role with credentials', async () => {
+    const fetchMock = mockFetch({ ok: true });
+    await setActiveRole(SSO, 'r-1');
+    expect(fetchMock).toHaveBeenCalledWith(new URL(`${SSO}/auth/v1/set-role?role=r-1`), {
+      method: 'POST',
+      credentials: 'include',
+    });
+  });
+
   it('throws with the status and response body when SSO rejects the switch', async () => {
     mockFetch({ ok: false, status: 403, body: 'User does not own role.' });
     await expect(setActiveRole(SSO, 'r-1')).rejects.toThrow(
