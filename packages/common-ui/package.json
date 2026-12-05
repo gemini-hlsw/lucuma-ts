@@ -22,7 +22,7 @@
     "lint:eslint": "eslint ."
   },
   "dependencies": {
-    "@gemini-hlsw/lucuma-core": "0.288.2",
+    "@gemini-hlsw/lucuma-core": "0.293.2",
     "date-fns": "4.4.0",
     "tailwind-merge": "3.7.3"
   },
