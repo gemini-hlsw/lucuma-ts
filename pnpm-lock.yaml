@@ -232,8 +232,8 @@ importers:
         specifier: 17.6.3
         version: 17.6.3
       playwright:
-        specifier: 1.65.1
-        version: 1.65.1
+        specifier: 1.65.2
+        version: 1.65.2
       prettier:
         specifier: 3.10.1
         version: 3.10.1
@@ -323,7 +323,7 @@ importers:
         version: 6.3.0(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.4)(@babel/runtime@8.1.4)(rolldown@1.3.4)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       '@vitest/browser-playwright':
         specifier: 5.1.2
-        version: 5.1.2(playwright@1.65.1)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
+        version: 5.1.2(playwright@1.65.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/eslint-plugin':
         specifier: 1.6.28
         version: 1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
@@ -358,8 +358,8 @@ importers:
         specifier: 3.0.2
         version: 3.0.2(@types/react@19.3.3)(react@19.3.1)
       playwright:
-        specifier: 1.65.1
-        version: 1.65.1
+        specifier: 1.65.2
+        version: 1.65.2
       primereact:
         specifier: 10.9.9
         version: 10.9.9(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -447,7 +447,7 @@ importers:
         version: 6.3.0(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.4)(@babel/runtime@8.1.4)(rolldown@1.3.4)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       '@vitest/browser-playwright':
         specifier: 5.1.2
-        version: 5.1.2(playwright@1.65.1)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
+        version: 5.1.2(playwright@1.65.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/eslint-plugin':
         specifier: 1.6.28
         version: 1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
@@ -479,8 +479,8 @@ importers:
         specifier: 3.0.2
         version: 3.0.2(@types/react@19.3.3)(react@19.3.1)
       playwright:
-        specifier: 1.65.1
-        version: 1.65.1
+        specifier: 1.65.2
+        version: 1.65.2
       primereact:
         specifier: 10.9.9
         version: 10.9.9(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -594,8 +594,8 @@ importers:
         specifier: workspace:*
         version: link:../ui
       '@playwright/test':
-        specifier: 1.65.1
-        version: 1.65.1
+        specifier: 1.65.2
+        version: 1.65.2
       '@tsconfig/strictest':
         specifier: 2.0.9
         version: 2.0.9
@@ -713,7 +713,7 @@ importers:
         version: 6.3.0(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.4)(@babel/runtime@8.1.4)(rolldown@1.3.4)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       '@vitest/browser-playwright':
         specifier: 5.1.2
-        version: 5.1.2(playwright@1.65.1)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
+        version: 5.1.2(playwright@1.65.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/eslint-plugin':
         specifier: 1.6.28
         version: 1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
@@ -745,8 +745,8 @@ importers:
         specifier: 17.1.0
         version: 17.1.0
       playwright:
-        specifier: 1.65.1
-        version: 1.65.1
+        specifier: 1.65.2
+        version: 1.65.2
       sass:
         specifier: 1.108.2
         version: 1.108.2
@@ -842,7 +842,7 @@ importers:
         version: 6.3.0(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.4)(@babel/runtime@8.1.4)(rolldown@1.3.4)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       '@vitest/browser-playwright':
         specifier: 5.1.2
-        version: 5.1.2(playwright@1.65.1)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
+        version: 5.1.2(playwright@1.65.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/eslint-plugin':
         specifier: 1.6.28
         version: 1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
@@ -886,8 +886,8 @@ importers:
         specifier: 3.0.2
         version: 3.0.2(@types/react@19.3.3)(react@19.3.1)
       playwright:
-        specifier: 1.65.1
-        version: 1.65.1
+        specifier: 1.65.2
+        version: 1.65.2
       primereact:
         specifier: 10.9.9
         version: 10.9.9(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1865,8 +1865,8 @@ packages:
     resolution: {integrity: sha512-+1VkjdD0QBLPodGrJUeqarH8VAIvQODIbwh9XpP5Syisf7YoQgsJKPNFoqqLQlu+VQ/tVSshMR6loPMn8U+dPg==}
     engines: {node: '>=14'}
 
-  '@playwright/test@1.65.1':
-    resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
+  '@playwright/test@1.65.2':
+    resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -4694,13 +4694,13 @@ packages:
   pkg-types@2.4.0:
     resolution: {integrity: sha512-07Fys7iVx0X6TcviMOgogM1Lk33ZyqOezMnU79S+kffWqwolG/5W9V8EgQSeYCIfFTYVgssRbnH630Oa2+soBA==}
 
-  playwright-core@1.65.1:
-    resolution: {integrity: sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==}
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.1:
-    resolution: {integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==}
+  playwright@1.65.2:
+    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -6765,9 +6765,9 @@ snapshots:
   '@pkgjs/parseargs@0.11.0':
     optional: true
 
-  '@playwright/test@1.65.1':
+  '@playwright/test@1.65.2':
     dependencies:
-      playwright: 1.65.1
+      playwright: 1.65.2
 
   '@polka/url@1.0.0-next.29': {}
 
@@ -7544,11 +7544,11 @@ snapshots:
       '@rolldown/plugin-babel': 0.3.2(@babel/core@8.1.4)(@babel/runtime@8.1.4)(rolldown@1.3.4)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       babel-plugin-react-compiler: 1.0.0
 
-  '@vitest/browser-playwright@5.1.2(playwright@1.65.1)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)':
+  '@vitest/browser-playwright@5.1.2(playwright@1.65.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)':
     dependencies:
       '@vitest/browser': 5.1.2(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/mocker': 5.1.2(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
-      playwright: 1.65.1
+      playwright: 1.65.2
       tinyrainbow: 3.2.0
       vitest: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
     transitivePeerDependencies:
@@ -9596,11 +9596,11 @@ snapshots:
       exsolve: 1.2.0
       pathe: 2.0.3
 
-  playwright-core@1.65.1: {}
+  playwright-core@1.65.2: {}
 
-  playwright@1.65.1:
+  playwright@1.65.2:
     dependencies:
-      playwright-core: 1.65.1
+      playwright-core: 1.65.2
 
   pngjs@7.0.0: {}
 
@@ -10481,7 +10481,7 @@ snapshots:
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 26.6.11
-      '@vitest/browser-playwright': 5.1.2(playwright@1.65.1)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
+      '@vitest/browser-playwright': 5.1.2(playwright@1.65.2)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/ui': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
