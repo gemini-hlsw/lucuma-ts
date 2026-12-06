@@ -28,7 +28,7 @@
     "@gemini-hlsw/lucuma-common-ui": "workspace:*",
     "@gemini-hlsw/lucuma-core": "0.295.0",
     "@gemini-hlsw/lucuma-apps-schemas": "0.177.2-20261203-788df34a",
-    "@gemini-hlsw/lucuma-odb-schemas": "0.117.0-a6a296f",
+    "@gemini-hlsw/lucuma-odb-schemas": "0.118.0-f76fcf5",
     "@gemini-hlsw/lucuma-ui-css": "0.176.0",
     "@gemini-hlsw/navigate-configs": "workspace:*",
     "@graphql-codegen/cli": "8.0.0",
