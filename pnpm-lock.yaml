@@ -280,8 +280,8 @@ importers:
         specifier: 0.296.0
         version: 0.296.0
       '@gemini-hlsw/lucuma-odb-schemas':
-        specifier: 0.118.2-20.877402b
-        version: 0.118.2-20.877402b
+        specifier: 0.119.0-2989fae
+        version: 0.119.0-2989fae
       '@gemini-hlsw/lucuma-ui-css':
         specifier: 0.176.0
         version: 0.176.0
@@ -515,8 +515,8 @@ importers:
         specifier: 0.296.0
         version: 0.296.0
       '@gemini-hlsw/lucuma-odb-schemas':
-        specifier: 0.118.2-20.877402b
-        version: 0.118.2-20.877402b
+        specifier: 0.119.0-2989fae
+        version: 0.119.0-2989fae
       '@prisma/adapter-pg':
         specifier: 7.10.1
         version: 7.10.1
@@ -670,8 +670,8 @@ importers:
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))
       '@gemini-hlsw/lucuma-odb-schemas':
-        specifier: 0.118.2-20.877402b
-        version: 0.118.2-20.877402b
+        specifier: 0.119.0-2989fae
+        version: 0.119.0-2989fae
       '@graphql-codegen/cli':
         specifier: 8.0.0
         version: 8.0.0(@parcel/watcher@2.6.0)(@types/node@26.6.11)(@typescript/typescript6@6.0.2)(graphql@17.1.0)
@@ -796,8 +796,8 @@ importers:
         specifier: 0.296.0
         version: 0.296.0
       '@gemini-hlsw/lucuma-odb-schemas':
-        specifier: 0.118.2-20.877402b
-        version: 0.118.2-20.877402b
+        specifier: 0.119.0-2989fae
+        version: 0.119.0-2989fae
       '@gemini-hlsw/lucuma-ui-css':
         specifier: 0.176.0
         version: 0.176.0
@@ -1253,8 +1253,8 @@ packages:
   '@gemini-hlsw/lucuma-core@0.296.0':
     resolution: {integrity: sha512-a8+/Zj4bKViwWCFPrEVQiwNy/6QZCpF/EHJpBftUTeDu0fFDV1MyDMDzFk9nuKA6lv0eO4Z3G9TT1hFl/VqUTw==}
 
-  '@gemini-hlsw/lucuma-odb-schemas@0.118.2-20.877402b':
-    resolution: {integrity: sha512-FRXgjxcTHMv3XI2azngmCO9Pwxw60RD6JHrLbP2GWDWybJJ3WDl973W+ztbxXuD3sX4jITZTZeuD5ErjnNzXkg==}
+  '@gemini-hlsw/lucuma-odb-schemas@0.119.0-2989fae':
+    resolution: {integrity: sha512-/eptB5beX6CPpdz61c5yfccGDhck3uw+WZXNKFuhXzftiG/EhYFkE9KHjeoDVJOxjI7L85WYx/XCelZkaMa0gQ==}
 
   '@gemini-hlsw/lucuma-ui-css@0.176.0':
     resolution: {integrity: sha512-S9VAeheNz082WNPARYDdJQWY0KxPMG2zYosgKemFOTWGRGr5bGcX///IU0VzZO1+X8DOtS8J7EXFF/WNoYMl6g==}
@@ -6049,7 +6049,7 @@ snapshots:
 
   '@gemini-hlsw/lucuma-core@0.296.0': {}
 
-  '@gemini-hlsw/lucuma-odb-schemas@0.118.2-20.877402b': {}
+  '@gemini-hlsw/lucuma-odb-schemas@0.119.0-2989fae': {}
 
   '@gemini-hlsw/lucuma-ui-css@0.176.0': {}
 
