@@ -57,6 +57,9 @@ export const TELESCOPE_STATE_FRAGMENT = graphql(`
     oiwfs {
       ...MechSystemStateItem
     }
+    altair {
+      ...MechSystemStateItem
+    }
     enclosure {
       ...EnclosureStateItem
     }

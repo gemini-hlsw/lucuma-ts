@@ -359,6 +359,7 @@ export const createTelescopeState = makeCreateHelper<TelescopeState>(() => ({
   pwfs1: createMechSystemState(),
   pwfs2: createMechSystemState(),
   oiwfs: createMechSystemState(),
+  altair: createMechSystemState(),
   enclosure: createEnclosureState(),
 }));
 
