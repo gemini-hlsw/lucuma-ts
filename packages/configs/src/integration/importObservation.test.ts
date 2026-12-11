@@ -420,7 +420,10 @@ describe('importObservation', () => {
   });
 
   test('imports the Altair configuration and AOWFS target', async ({ executeGraphql, prisma }) => {
-    await prisma.altairInstrument.update({ where: { pk: 1 }, data: { seeing: 0.5, windSpeed: 12, force: true } });
+    await prisma.altairInstrument.update({
+      where: { pk: 1 },
+      data: { seeing: 0.5, windSpeed: 12, beamSplitter: 'BS_589', deployAdc: false, adjustAdc: false, force: true },
+    });
 
     await executeGraphql({
       query,
@@ -453,17 +456,11 @@ describe('importObservation', () => {
     });
     expect(await prisma.altairInstrument.findUnique({ where: { pk: 1 } })).toStrictEqual({
       pk: 1,
+      ...INITIAL_ALTAIR_INSTRUMENT,
       mode: 'NGS',
       fieldLens: 'IN',
       ndFilter: 'IN',
       guideStarMagnitude: 12.5,
-      // The operator parameters keep their values
-      seeing: 0.5,
-      windSpeed: 12,
-      beamSplitter: 'BS_850_2500',
-      deployAdc: true,
-      adjustAdc: true,
-      force: true,
     });
   });
 
@@ -499,11 +496,16 @@ describe('importObservation', () => {
     expect(await prisma.configuration.findUnique({ where: { pk: 1 } })).toMatchObject({ selectedAoTarget: null });
     expect(await prisma.altairInstrument.findUnique({ where: { pk: 1 } })).toMatchObject({
       guideStarMagnitude: INITIAL_ALTAIR_INSTRUMENT.guideStarMagnitude,
+      // The observation uses Altair without an explicit field lens, so it is selected automatically
+      fieldLens: null,
     });
   });
 
-  test('clears the Altair mode when the observation does not use Altair', async ({ executeGraphql, prisma }) => {
-    await prisma.altairInstrument.update({ where: { pk: 1 }, data: { mode: 'LGS', fieldLens: 'IN' } });
+  test('resets Altair to its defaults when the observation does not use Altair', async ({ executeGraphql, prisma }) => {
+    await prisma.altairInstrument.update({
+      where: { pk: 1 },
+      data: { mode: 'LGS', fieldLens: 'IN', ndFilter: 'IN', seeing: 0.5, guideStarMagnitude: 8, force: true },
+    });
 
     await executeGraphql({
       query,
@@ -519,10 +521,9 @@ describe('importObservation', () => {
       },
     });
 
-    expect(await prisma.altairInstrument.findUnique({ where: { pk: 1 } })).toMatchObject({
-      mode: null,
-      fieldLens: null,
-      ndFilter: 'OUT',
+    expect(await prisma.altairInstrument.findUnique({ where: { pk: 1 } })).toStrictEqual({
+      pk: 1,
+      ...INITIAL_ALTAIR_INSTRUMENT,
     });
   });
 

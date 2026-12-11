@@ -28,12 +28,15 @@ const BANDS: { odbName: Band; name: string; start: number; center: number; end: 
   { odbName: 'GAIA_RP', name: 'G_RP', start: 626000, center: 778000, end: 1051000 },
 ];
 
-export function extractMagnitude(sourceProfile: OdbSourceProfile | undefined) {
-  if (!sourceProfile?.point?.bandNormalized?.brightnesses.length) return { name: undefined, value: undefined };
-
-  const brightness =
-    sourceProfile.point?.bandNormalized?.brightnesses.find((b) => b.band === 'GAIA') ??
-    getBandClosestTo(sourceProfile.point?.bandNormalized?.brightnesses);
+/**
+ * The magnitude of a source profile. With a band, only the brightness in that band counts.
+ * Without one, GAIA comes first, then the band closest to 600 nm.
+ */
+export function extractMagnitude(sourceProfile: OdbSourceProfile | undefined, band?: Band) {
+  const brightnesses = sourceProfile?.point?.bandNormalized?.brightnesses ?? [];
+  const brightness = band
+    ? brightnesses.find((b) => b.band === band)
+    : (brightnesses.find((b) => b.band === 'GAIA') ?? getBandClosestTo(brightnesses));
 
   if (!brightness) return { name: undefined, value: undefined };
   const name = BANDS.find((b) => b.odbName === brightness.band)?.name;

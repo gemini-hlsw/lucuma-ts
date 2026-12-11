@@ -285,7 +285,7 @@ model AltairInstrument {
   guideStarMagnitude Float
   seeing             Float
   windSpeed          Float
-  beamSplitter       AltairBeamSplitter @default(BS_850_2500)
+  beamSplitter       AltairBeamSplitter @default(BS_850_5000)
   deployAdc          Boolean
   adjustAdc          Boolean
   force              Boolean

@@ -9,7 +9,11 @@ export function extractGuideTargets(data: GuideEnvironmentQuery | undefined) {
     Record<'oiwfs' | 'pwfs1' | 'pwfs2' | 'aowfs', TargetInput[]>
   >(
     (acc, t, i) => {
-      const { name: band, value: magnitude } = extractMagnitude(t.sourceProfile);
+      // Altair uses the R magnitude of its guide star
+      const { name: band, value: magnitude } = extractMagnitude(
+        t.sourceProfile,
+        t.probe === 'ALTAIR_AOWFS' ? 'R' : undefined,
+      );
       const auxTarget: Omit<TargetInput, 'type'> = {
         id: `t-${i + 1}`,
         name: t.name,

@@ -120,16 +120,16 @@ export const importObservation: NonNullable<MutationResolvers['importObservation
         where: { pk: guideLoopPk },
         data: guideLoopData,
       }),
-      // Only the Altair parameters that come from the observation change, the operator sets the others
+      // Reset Altair to its defaults, plus the new values
       altair
         ? prisma.altairInstrument.update({
             where: { pk: altair.pk },
             data: {
+              ...INITIAL_ALTAIR_INSTRUMENT,
               mode: altair.mode ?? null,
-              fieldLens: altair.fieldLens ?? null,
-              ndFilter: altair.ndFilter ?? 'OUT',
-              // The magnitude is only known for the AOWFS target that is selected automatically. Otherwise reset it,
-              // so the magnitude of the previous observation does not stay.
+              fieldLens: altair.mode ? (altair.fieldLens ?? null) : INITIAL_ALTAIR_INSTRUMENT.fieldLens,
+              ndFilter: altair.ndFilter ?? INITIAL_ALTAIR_INSTRUMENT.ndFilter,
+              // The magnitude is only known for the AOWFS target that is selected automatically
               guideStarMagnitude:
                 newTargets.find((t) => t.pk === selectedAoTarget)?.magnitude ??
                 INITIAL_ALTAIR_INSTRUMENT.guideStarMagnitude,
