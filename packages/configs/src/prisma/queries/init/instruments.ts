@@ -415,15 +415,15 @@ export const INITIAL_GEMS_INSTRUMENT: Prisma.GemsInstrumentCreateInput = {
   astrometricMode: 'Best',
 };
 
-export const INITIAL_ALTAIR_INSTRUMENT: Prisma.AltairInstrumentCreateInput = {
+export const INITIAL_ALTAIR_INSTRUMENT = {
   mode: null,
-  fieldLens: null,
+  fieldLens: 'OUT',
   ndFilter: 'OUT',
   guideStarMagnitude: 10.0,
-  seeing: 0.8,
+  seeing: 0.23,
   windSpeed: 20,
-  beamSplitter: 'BS_850_2500',
+  beamSplitter: 'BS_850_5000',
   deployAdc: true,
   adjustAdc: true,
   force: false,
-};
+} as const satisfies Prisma.AltairInstrumentCreateInput;

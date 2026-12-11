@@ -144,13 +144,13 @@ input ImportObservationRotatorInput {
 
 """
 The Altair parameters that come from the observation. The guide star magnitude comes from the AOWFS
-target that is selected. The other Altair parameters keep their values.
+target that is selected. The other Altair parameters reset to their defaults.
 """
 input ImportObservationAltairInput {
   pk: PosInt!
   "Absent when the observation does not use Altair"
   mode: AltairMode
-  "Absent selects the field lens automatically"
+  "Absent selects the field lens automatically when the observation uses Altair"
   fieldLens: FieldLens
   ndFilter: AltairNdFilter
 }

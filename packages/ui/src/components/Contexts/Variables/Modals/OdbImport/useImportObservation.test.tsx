@@ -139,7 +139,7 @@ describe(useImportObservation, () => {
 
     expect(variables.input.targets.oiwfs).toHaveLength(0);
     expect(variables.input.targets.aowfs).toStrictEqual([
-      expect.objectContaining({ id: 't-1', name: 'AOWFS star', type: 'AOWFS', magnitude: 11.5 }),
+      expect.objectContaining({ id: 't-1', name: 'AOWFS star', type: 'AOWFS', magnitude: 11.5, band: 'R' }),
     ]);
     expect(variables.input.altair).toStrictEqual({
       pk: 1,
@@ -501,7 +501,11 @@ const guideEnvironmentWithAltairMock = {
                 sourceProfile: {
                   point: {
                     bandNormalized: {
-                      brightnesses: [{ band: 'R', value: '11.5', __typename: 'BandBrightnessIntegrated' }],
+                      // Other targets prefer GAIA, but Altair uses the R magnitude
+                      brightnesses: [
+                        { band: 'GAIA', value: '10.1', __typename: 'BandBrightnessIntegrated' },
+                        { band: 'R', value: '11.5', __typename: 'BandBrightnessIntegrated' },
+                      ],
                       __typename: 'BandNormalizedIntegrated',
                     },
                     __typename: 'SpectralDefinitionIntegrated',
