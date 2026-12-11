@@ -12,6 +12,7 @@ import {
   createConfiguration,
   createEnclosureState,
   createInstrumentConfig,
+  createMechSystemState,
   createProperMotion,
   createProperMotionDeclination,
   createProperMotionRA,
@@ -23,9 +24,9 @@ import {
 import { operationOutcome } from '@/test/helpers';
 import { renderWithContext } from '@/test/render';
 
-import { EcsDome, EcsShutters, OIWFS, Slew } from './Buttons';
+import { AOWFS, EcsDome, EcsShutters, OIWFS, Slew } from './Buttons';
 import { ECS_DISABLE_DOME_MUTATION, ECS_DISABLE_SHUTTERS_MUTATION } from './ecs';
-import { OIWFS_FOLLOW_MUTATION } from './follow';
+import { ALTAIR_FOLLOW_MUTATION, OIWFS_FOLLOW_MUTATION } from './follow';
 import { GET_INSTRUMENT_PORT } from './Instrument';
 import { SLEW_MUTATION } from './Slew';
 
@@ -187,6 +188,35 @@ describe(OIWFS, () => {
     expect(oiwfsFollowMutationMock.request.variables).toHaveBeenCalledExactlyOnceWith({
       enable: false,
     });
+  });
+});
+
+describe(AOWFS, () => {
+  it('shows the Altair follow state', async () => {
+    const sut = await renderWithContext(<AOWFS state={createMechSystemState()} inUse={true} />, {});
+
+    await expect.element(sut.getByRole('button')).toHaveAttribute('title', 'Following, Not parked, Used subsystem');
+  });
+
+  it('starts following while Altair is not following', async () => {
+    const sut = await renderWithContext(
+      <AOWFS state={createMechSystemState({ follow: 'NOT_FOLLOWING', parked: 'PARKED' })} inUse={false} />,
+      { mocks: [altairFollowMutationMock] },
+    );
+
+    await userEvent.click(sut.getByRole('button'));
+
+    expect(altairFollowMutationMock.request.variables).toHaveBeenCalledExactlyOnceWith({ enable: true });
+  });
+
+  it('stops following while Altair is following', async () => {
+    const sut = await renderWithContext(<AOWFS state={createMechSystemState()} inUse={true} />, {
+      mocks: [altairFollowMutationMock],
+    });
+
+    await userEvent.click(sut.getByRole('button'));
+
+    expect(altairFollowMutationMock.request.variables).toHaveBeenCalledExactlyOnceWith({ enable: false });
   });
 });
 
@@ -365,3 +395,15 @@ const oiwfsFollowMutationMock = {
     },
   },
 } satisfies MockedResponseOf<typeof OIWFS_FOLLOW_MUTATION>;
+
+const altairFollowMutationMock = {
+  request: {
+    query: ALTAIR_FOLLOW_MUTATION,
+    variables: vi.fn().mockReturnValue(true),
+  },
+  result: {
+    data: {
+      altairFollow: operationOutcome,
+    },
+  },
+} satisfies MockedResponseOf<typeof ALTAIR_FOLLOW_MUTATION>;

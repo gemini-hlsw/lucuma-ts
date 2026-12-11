@@ -34,6 +34,7 @@ import {
   ECS_SHUTTERS_PARK_MUTATION,
 } from './ecs';
 import {
+  ALTAIR_FOLLOW_MUTATION,
   MOUNT_FOLLOW_MUTATION,
   OIWFS_FOLLOW_MUTATION,
   PWFS1_FOLLOW_MUTATION,
@@ -43,6 +44,7 @@ import {
 } from './follow';
 import type { DomeMode, RunSlewMutationVariables, ShutterControlMode, ShutterModeInput } from './gen/graphql';
 import {
+  ALTAIR_PARK_MUTATION,
   MOUNT_PARK_MUTATION,
   MOUNT_UNWRAP_MUTATION,
   OIWFS_PARK_MUTATION,
@@ -158,23 +160,33 @@ export function CRCS({ className, state, ...props }: ButtonProps & { state: Mech
   );
 }
 
-export function PWFS1({
+/** Keys of `T` whose value is a `V`. */
+type KeysMatching<T, V> = { [K in keyof T]-?: T[K] extends V ? K : never }[keyof T];
+
+type WfsFollowProps = ButtonProps & { state: MechSystemState | undefined; inUse: boolean };
+
+function WfsFollow<TResult>({
+  mutation,
+  stateKey,
   className,
   state,
   inUse,
   ...props
-}: ButtonProps & { state: MechSystemState | undefined; inUse: boolean }) {
+}: WfsFollowProps & {
+  mutation: TypedDocumentNode<TResult, { enable: boolean }>;
+  stateKey: KeysMatching<TelescopeState, MechSystemState>;
+}) {
   const { classes, title, icons } = classNameForState(state, inUse);
   return (
     <MutationButton
-      mutation={PWFS1_FOLLOW_MUTATION}
+      mutation={mutation}
       icons={icons}
       variables={{ enable: state?.follow === 'NOT_FOLLOWING' }}
       update={(cache, _result, { variables }) =>
         updateTelescopeStateCache(cache, (telescopeState) => ({
           ...telescopeState,
-          pwfs1: {
-            ...telescopeState.pwfs1,
+          [stateKey]: {
+            ...telescopeState[stateKey],
             follow: variables?.enable ? 'FOLLOWING' : 'NOT_FOLLOWING',
           },
         }))
@@ -186,65 +198,20 @@ export function PWFS1({
   );
 }
 
-export function PWFS2({
-  className,
-  state,
-  inUse,
-  ...props
-}: ButtonProps & { state: MechSystemState | undefined; inUse: boolean }) {
-  const { classes, title, icons } = classNameForState(state, inUse);
-  return (
-    <MutationButton
-      mutation={PWFS2_FOLLOW_MUTATION}
-      icons={icons}
-      variables={{ enable: state?.follow === 'NOT_FOLLOWING' }}
-      update={(cache, _result, { variables }) =>
-        updateTelescopeStateCache(cache, (telescopeState) => ({
-          ...telescopeState,
-          pwfs2: {
-            ...telescopeState.pwfs2,
-            follow: variables?.enable ? 'FOLLOWING' : 'NOT_FOLLOWING',
-          },
-        }))
-      }
-      {...props}
-      title={title}
-      className={cn(className, classes)}
-    />
-  );
+export function PWFS1(props: WfsFollowProps) {
+  return <WfsFollow mutation={PWFS1_FOLLOW_MUTATION} stateKey="pwfs1" {...props} />;
 }
 
-export function AOWFS({ className, ...props }: ButtonProps) {
-  // TODO: Implement AOWFS mutation and state
-  return <Button {...props} className={cn(className, BTN_CLASSES.INACTIVE)} />;
+export function PWFS2(props: WfsFollowProps) {
+  return <WfsFollow mutation={PWFS2_FOLLOW_MUTATION} stateKey="pwfs2" {...props} />;
 }
 
-export function OIWFS({
-  className,
-  state,
-  inUse,
-  ...props
-}: ButtonProps & { state: MechSystemState | undefined; inUse: boolean }) {
-  const { classes, title, icons } = classNameForState(state, inUse);
-  return (
-    <MutationButton
-      mutation={OIWFS_FOLLOW_MUTATION}
-      update={(cache, _result, { variables }) =>
-        updateTelescopeStateCache(cache, (telescopeState) => ({
-          ...telescopeState,
-          oiwfs: {
-            ...telescopeState.oiwfs,
-            follow: variables?.enable ? 'FOLLOWING' : 'NOT_FOLLOWING',
-          },
-        }))
-      }
-      icons={icons}
-      variables={{ enable: state?.follow === 'NOT_FOLLOWING' }}
-      {...props}
-      title={title}
-      className={cn(className, classes)}
-    />
-  );
+export function AOWFS(props: WfsFollowProps) {
+  return <WfsFollow mutation={ALTAIR_FOLLOW_MUTATION} stateKey="altair" {...props} />;
+}
+
+export function OIWFS(props: WfsFollowProps) {
+  return <WfsFollow mutation={OIWFS_FOLLOW_MUTATION} stateKey="oiwfs" {...props} />;
 }
 
 export function McsPark(props: ButtonProps) {
@@ -257,6 +224,10 @@ export function CrcsPark(props: ButtonProps) {
 
 export function OiwfsPark(props: ButtonProps) {
   return <MutationButton mutation={OIWFS_PARK_MUTATION} variables={{}} {...props} />;
+}
+
+export function AowfsPark(props: ButtonProps) {
+  return <MutationButton mutation={ALTAIR_PARK_MUTATION} variables={{}} {...props} />;
 }
 
 export function Pwfs1Park(props: ButtonProps) {

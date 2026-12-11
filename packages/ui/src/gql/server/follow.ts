@@ -57,3 +57,12 @@ export const PWFS2_FOLLOW_MUTATION = graphql(`
     }
   }
 `);
+
+export const ALTAIR_FOLLOW_MUTATION = graphql(`
+  mutation ChangeAltairState($enable: Boolean!) {
+    altairFollow(enable: $enable) {
+      result
+      msg
+    }
+  }
+`);

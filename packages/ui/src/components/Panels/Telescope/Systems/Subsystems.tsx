@@ -11,6 +11,7 @@ import {
 } from '@gemini-hlsw/lucuma-common-ui';
 import { useMechanism } from '@gql/configs/Mechanism';
 import {
+  AowfsPark,
   CrcsPark,
   CrcsUnwrap,
   EcsCloseEastVentGate,
@@ -131,11 +132,12 @@ export function BotSubsystems({ canEdit }: { canEdit: boolean }) {
         label="Park"
         className={cn(BTN_CLASSES[state.odgwPark], 'under-construction')}
       />
-      <Button
+      <AowfsPark
         disabled={!canEdit}
+        loading={loading}
         style={{ gridArea: 'g31' }}
         label="Park"
-        className={cn(BTN_CLASSES[state.aowfsPark], 'under-construction')}
+        data-testid="park-aowfs"
       />
       <EcsDomePark
         disabled={!canEdit}

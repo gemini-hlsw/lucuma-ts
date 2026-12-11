@@ -9,6 +9,7 @@ import {
   ECS_SHUTTERS_PARK_MUTATION,
 } from '@gql/server/ecs';
 import {
+  ALTAIR_PARK_MUTATION,
   MOUNT_UNWRAP_MUTATION,
   PWFS1_PARK_MUTATION,
   PWFS1_UNWRAP_MUTATION,
@@ -95,7 +96,7 @@ describe(BotSubsystems, () => {
 
   async function renderBotSubsystems(enclosure?: Partial<EnclosureState>) {
     sut = await renderWithContext(<BotSubsystems canEdit={true} />, {
-      mocks: enclosureMocks(enclosure),
+      mocks: botSubsystemsMocks(enclosure),
     });
     // The dome mode dropdown only shows a value once the enclosure state has arrived
     await expect.element(sut.getByLabelText('West vent gate')).toHaveValue('50%');
@@ -228,6 +229,14 @@ describe(BotSubsystems, () => {
     expect(domeParkMock.request.variables).toHaveBeenCalled();
   });
 
+  it('parks the AOWFS', async () => {
+    await renderBotSubsystems();
+
+    await userEvent.click(sut.getByTestId('park-aowfs'));
+
+    expect(altairParkMock.request.variables).toHaveBeenCalledOnce();
+  });
+
   it('parks the shutters', async () => {
     await renderBotSubsystems();
 
@@ -243,7 +252,7 @@ async function typeInto(input: Locator, value: string) {
   await userEvent.keyboard(`${value}{Enter}`);
 }
 
-function enclosureMocks(enclosure?: Partial<EnclosureState>): MockLink.MockedResponse[] {
+function botSubsystemsMocks(enclosure?: Partial<EnclosureState>): MockLink.MockedResponse[] {
   return [
     mechanismMock,
     telescopeStateMock(enclosure),
@@ -253,6 +262,7 @@ function enclosureMocks(enclosure?: Partial<EnclosureState>): MockLink.MockedRes
     enableShuttersMock,
     domeParkMock,
     shuttersParkMock,
+    altairParkMock,
   ];
 }
 
@@ -313,6 +323,15 @@ const enableShuttersMock = {
   maxUsageCount: Infinity,
   result: { data: { ecsEnableShutters: operationOutcome } },
 } satisfies MockedResponseOf<typeof ECS_ENABLE_SHUTTERS_MUTATION>;
+
+const altairParkMock = {
+  request: {
+    query: ALTAIR_PARK_MUTATION,
+    variables: vi.fn().mockReturnValue(true),
+  },
+  maxUsageCount: Infinity,
+  result: { data: { altairPark: operationOutcome } },
+} satisfies MockedResponseOf<typeof ALTAIR_PARK_MUTATION>;
 
 const domeParkMock = {
   request: {

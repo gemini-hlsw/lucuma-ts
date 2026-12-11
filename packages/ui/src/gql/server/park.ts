@@ -45,6 +45,15 @@ export const PWFS2_PARK_MUTATION = graphql(`
   }
 `);
 
+export const ALTAIR_PARK_MUTATION = graphql(`
+  mutation AltairPark {
+    altairPark {
+      result
+      msg
+    }
+  }
+`);
+
 export const MOUNT_UNWRAP_MUTATION = graphql(`
   mutation MountUnwrap {
     mountUnwrap {

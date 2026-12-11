@@ -20,7 +20,7 @@ export function Indicators({ canEdit }: { canEdit: boolean }) {
       <PWFS2 label="PWFS2" state={data?.pwfs2} inUse={Boolean(targetsData.p2Targets.length)} {...buttonProps} />
       <OIWFS label="OIWFS" state={data?.oiwfs} inUse={Boolean(targetsData.oiTargets.length)} {...buttonProps} />
       <Button className="under-construction" loading={loading} disabled={!canEdit} label="ODGW" />
-      <AOWFS label="AOWFS" loading={loading} disabled={!canEdit} />
+      <AOWFS label="AOWFS" state={data?.altair} inUse={Boolean(targetsData.aoTargets.length)} {...buttonProps} />
       <EcsDome label="Dome" enclosure={data?.enclosure} {...buttonProps} />
       <EcsShutters label="Shutters" enclosure={data?.enclosure} {...buttonProps} />
       <Button className="under-construction" loading={loading} disabled={!canEdit} label="E VGate" />
