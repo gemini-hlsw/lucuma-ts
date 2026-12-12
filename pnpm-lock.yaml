@@ -277,8 +277,8 @@ importers:
         specifier: workspace:*
         version: link:../common-ui
       '@gemini-hlsw/lucuma-core':
-        specifier: 0.296.0
-        version: 0.296.0
+        specifier: 0.301.0
+        version: 0.301.0
       '@gemini-hlsw/lucuma-odb-schemas':
         specifier: 0.119.2-20.3817691
         version: 0.119.2-20.3817691
@@ -400,8 +400,8 @@ importers:
   packages/common-ui:
     dependencies:
       '@gemini-hlsw/lucuma-core':
-        specifier: 0.296.0
-        version: 0.296.0
+        specifier: 0.301.0
+        version: 0.301.0
       date-fns:
         specifier: 4.4.0
         version: 4.4.0
@@ -512,8 +512,8 @@ importers:
         specifier: 0.177.2-20261209-0068ccd9
         version: 0.177.2-20261209-0068ccd9
       '@gemini-hlsw/lucuma-core':
-        specifier: 0.296.0
-        version: 0.296.0
+        specifier: 0.301.0
+        version: 0.301.0
       '@gemini-hlsw/lucuma-odb-schemas':
         specifier: 0.119.2-20.3817691
         version: 0.119.2-20.3817691
@@ -793,8 +793,8 @@ importers:
         specifier: workspace:*
         version: link:../common-ui
       '@gemini-hlsw/lucuma-core':
-        specifier: 0.296.0
-        version: 0.296.0
+        specifier: 0.301.0
+        version: 0.301.0
       '@gemini-hlsw/lucuma-odb-schemas':
         specifier: 0.119.2-20.3817691
         version: 0.119.2-20.3817691
@@ -1258,8 +1258,8 @@ packages:
   '@gemini-hlsw/lucuma-apps-schemas@0.177.2-20261209-0068ccd9':
     resolution: {integrity: sha512-1fUYUpDWu8u2gnU7O5CNeJ8U2vn12PMVJ0WqfXPbGKoxY7DMPe0pyb+DQHqrkt/A2X4qOI5u1wDyrj1ZlgPXsg==}
 
-  '@gemini-hlsw/lucuma-core@0.296.0':
-    resolution: {integrity: sha512-a8+/Zj4bKViwWCFPrEVQiwNy/6QZCpF/EHJpBftUTeDu0fFDV1MyDMDzFk9nuKA6lv0eO4Z3G9TT1hFl/VqUTw==}
+  '@gemini-hlsw/lucuma-core@0.301.0':
+    resolution: {integrity: sha512-f3GSmge0nyNJK0v0HInUIo25uRHqB3GAqaXsRW4xib/w3wCU7pxm+Uln9XivE02EkIZCbl34GFlmwE+TN7k+3A==}
 
   '@gemini-hlsw/lucuma-odb-schemas@0.119.2-20.3817691':
     resolution: {integrity: sha512-a1rKUQad2MU22eLg0SIT4z3KIQ/GS7Ex+Xx5qSV1cyHCrmtChZRcmn2C3Q4AP/guQhu0hgbUWvUGKpH0vvF75A==}
@@ -6067,7 +6067,7 @@ snapshots:
 
   '@gemini-hlsw/lucuma-apps-schemas@0.177.2-20261209-0068ccd9': {}
 
-  '@gemini-hlsw/lucuma-core@0.296.0': {}
+  '@gemini-hlsw/lucuma-core@0.301.0': {}
 
   '@gemini-hlsw/lucuma-odb-schemas@0.119.2-20.3817691': {}
 
