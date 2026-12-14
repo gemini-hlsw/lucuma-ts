@@ -423,7 +423,7 @@ export const INITIAL_ALTAIR_INSTRUMENT = {
   seeing: 0.23,
   windSpeed: 20,
   beamSplitter: 'BS_850_5000',
-  deployAdc: true,
-  adjustAdc: true,
+  deployAdc: false,
+  adjustAdc: false,
   force: false,
 } as const satisfies Prisma.AltairInstrumentCreateInput;
