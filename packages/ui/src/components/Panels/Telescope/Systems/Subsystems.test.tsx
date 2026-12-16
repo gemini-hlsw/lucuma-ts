@@ -10,6 +10,7 @@ import {
 } from '@gql/server/ecs';
 import {
   ALTAIR_PARK_MUTATION,
+  ALTAIR_UNPARK_MUTATION,
   MOUNT_UNWRAP_MUTATION,
   PWFS1_PARK_MUTATION,
   PWFS1_UNWRAP_MUTATION,
@@ -237,6 +238,15 @@ describe(BotSubsystems, () => {
     expect(altairParkMock.request.variables).toHaveBeenCalledOnce();
   });
 
+  it('unparks the AOWFS', async () => {
+    await renderBotSubsystems();
+
+    await userEvent.click(sut.getByTestId('unpark-aowfs'));
+
+    expect(altairUnparkMock.request.variables).toHaveBeenCalledOnce();
+    expect(altairParkMock.request.variables).not.toHaveBeenCalled();
+  });
+
   it('parks the shutters', async () => {
     await renderBotSubsystems();
 
@@ -263,6 +273,7 @@ function botSubsystemsMocks(enclosure?: Partial<EnclosureState>): MockLink.Mocke
     domeParkMock,
     shuttersParkMock,
     altairParkMock,
+    altairUnparkMock,
   ];
 }
 
@@ -332,6 +343,15 @@ const altairParkMock = {
   maxUsageCount: Infinity,
   result: { data: { altairPark: operationOutcome } },
 } satisfies MockedResponseOf<typeof ALTAIR_PARK_MUTATION>;
+
+const altairUnparkMock = {
+  request: {
+    query: ALTAIR_UNPARK_MUTATION,
+    variables: vi.fn().mockReturnValue(true),
+  },
+  maxUsageCount: Infinity,
+  result: { data: { altairUnpark: operationOutcome } },
+} satisfies MockedResponseOf<typeof ALTAIR_UNPARK_MUTATION>;
 
 const domeParkMock = {
   request: {

@@ -12,6 +12,7 @@ import {
 import { useMechanism } from '@gql/configs/Mechanism';
 import {
   AowfsPark,
+  AowfsUnpark,
   CrcsPark,
   CrcsUnwrap,
   EcsCloseEastVentGate,
@@ -138,6 +139,13 @@ export function BotSubsystems({ canEdit }: { canEdit: boolean }) {
         style={{ gridArea: 'g31' }}
         label="Park"
         data-testid="park-aowfs"
+      />
+      <AowfsUnpark
+        disabled={!canEdit}
+        loading={loading}
+        style={{ gridArea: 'g32' }}
+        label="Unpark"
+        data-testid="unpark-aowfs"
       />
       <EcsDomePark
         disabled={!canEdit}

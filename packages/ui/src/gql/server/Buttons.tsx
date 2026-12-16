@@ -45,6 +45,7 @@ import {
 import type { DomeMode, RunSlewMutationVariables, ShutterControlMode, ShutterModeInput } from './gen/graphql';
 import {
   ALTAIR_PARK_MUTATION,
+  ALTAIR_UNPARK_MUTATION,
   MOUNT_PARK_MUTATION,
   MOUNT_UNWRAP_MUTATION,
   OIWFS_PARK_MUTATION,
@@ -228,6 +229,10 @@ export function OiwfsPark(props: ButtonProps) {
 
 export function AowfsPark(props: ButtonProps) {
   return <MutationButton mutation={ALTAIR_PARK_MUTATION} variables={{}} {...props} />;
+}
+
+export function AowfsUnpark(props: ButtonProps) {
+  return <MutationButton mutation={ALTAIR_UNPARK_MUTATION} variables={{}} {...props} />;
 }
 
 export function Pwfs1Park(props: ButtonProps) {

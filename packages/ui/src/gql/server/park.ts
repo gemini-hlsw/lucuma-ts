@@ -54,6 +54,15 @@ export const ALTAIR_PARK_MUTATION = graphql(`
   }
 `);
 
+export const ALTAIR_UNPARK_MUTATION = graphql(`
+  mutation AltairUnpark {
+    altairUnpark {
+      result
+      msg
+    }
+  }
+`);
+
 export const MOUNT_UNWRAP_MUTATION = graphql(`
   mutation MountUnwrap {
     mountUnwrap {
