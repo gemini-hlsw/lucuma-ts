@@ -1,4 +1,4 @@
-import { selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { selectDropdownOption, visibleLabel } from '@gemini-hlsw/lucuma-common-ui/testing';
 import {
   PWFS1_FIELD_STOP,
   PWFS1_FILTER,
@@ -12,7 +12,7 @@ import {
 import type { MockedResponseOf } from '@gql/util';
 
 import { createPwfsMechState } from '@/test/create';
-import { operationOutcome } from '@/test/helpers';
+import { failedOperationOutcome, operationOutcome } from '@/test/helpers';
 import { renderWithContext } from '@/test/render';
 
 import { PWFS1, PWFS2 } from './PWFS';
@@ -38,6 +38,37 @@ describe(PWFS1, () => {
     await selectDropdownOption(sut, 'Select stop', 'open1');
 
     expect(pwfs1FieldStopMock.request.variables).toHaveBeenCalledWith({ fieldStop: 'OPEN1' });
+  });
+
+  it.each([
+    ['the server rejects the command', { result: { data: { pwfs1Filter: failedOperationOutcome } } }],
+    ['the request fails', { error: new Error('Network error') }],
+  ])('lets the operator retry the filter when %s', async (_, response) => {
+    const sut = await renderWithContext(<PWFS1 disabled={false} />, {
+      mocks: [pwfs1MechsStateMock, pwfs1MechStateSubMock, { request: pwfs1FilterMock.request, ...response }],
+    });
+
+    await selectDropdownOption(sut, 'Select filter', 'Red');
+
+    const filter = sut.getByLabelText('Filter', { exact: true });
+    await expect.element(filter).toBeEnabled();
+    expect(visibleLabel(filter)?.textContent).toBe('neutral');
+  });
+
+  it('lets the operator retry the field stop when the server rejects the command', async () => {
+    const sut = await renderWithContext(<PWFS1 disabled={false} />, {
+      mocks: [
+        pwfs1MechsStateMock,
+        pwfs1MechStateSubMock,
+        { ...pwfs1FieldStopMock, result: { data: { pwfs1FieldStop: failedOperationOutcome } } },
+      ],
+    });
+
+    await selectDropdownOption(sut, 'Select stop', 'open1');
+
+    const fieldStop = sut.getByLabelText('Field stop');
+    await expect.element(fieldStop).toBeEnabled();
+    expect(visibleLabel(fieldStop)?.textContent).toBe('prism');
   });
 });
 

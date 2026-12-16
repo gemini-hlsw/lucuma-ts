@@ -2,170 +2,154 @@ import { useMutation } from '@apollo/client/react';
 import type { Dispatch } from 'react';
 
 import { graphql } from './gen';
+import { onSuccess } from './OperationOutcome';
 
 export const OIWFS_OBSERVE = graphql(`
   mutation OiwfsObserve($period: TimeSpanInput!) {
     oiwfsObserve(period: $period) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function useOiwfsObserve(setStale: Dispatch<boolean>) {
   return useMutation(OIWFS_OBSERVE, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
 const OIWFS_STOP_OBSERVE = graphql(`
   mutation OiwfsStopObserve {
     oiwfsStopObserve {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function useOiwfsStopObserve(setStale: Dispatch<boolean>) {
   return useMutation(OIWFS_STOP_OBSERVE, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
 export const PWFS1_OBSERVE = graphql(`
   mutation Pwfs1Observe($period: TimeSpanInput!) {
     pwfs1Observe(period: $period) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function usePwfs1Observe(setStale: Dispatch<boolean>) {
   return useMutation(PWFS1_OBSERVE, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
 const PWFS1_STOP_OBSERVE = graphql(`
   mutation Pwfs1StopObserve {
     pwfs1StopObserve {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function usePwfs1StopObserve(setStale: Dispatch<boolean>) {
   return useMutation(PWFS1_STOP_OBSERVE, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
 const PWFS2_OBSERVE = graphql(`
   mutation Pwfs2Observe($period: TimeSpanInput!) {
     pwfs2Observe(period: $period) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function usePwfs2Observe(setStale: Dispatch<boolean>) {
   return useMutation(PWFS2_OBSERVE, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
 const PWFS2_STOP_OBSERVE = graphql(`
   mutation Pwfs2StopObserve {
     pwfs2StopObserve {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function usePwfs2StopObserve(setStale: Dispatch<boolean>) {
   return useMutation(PWFS2_STOP_OBSERVE, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
 const AC_OBSERVE = graphql(`
   mutation AcObserve($period: TimeSpanInput!) {
     acObserve(period: $period) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function useAcObserve(setStale: Dispatch<boolean>) {
   return useMutation(AC_OBSERVE, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
 const AC_STOP_OBSERVE = graphql(`
   mutation AcStopObserve {
     acStopObserve {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function useAcStopObserve(setStale: Dispatch<boolean>) {
   return useMutation(AC_STOP_OBSERVE, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
 export const PWFS1_QL_MODE = graphql(`
   mutation SetPwfs1QlMode($mode: QlMode) {
     pwfs1QlMode(mode: $mode) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
-export function usePwfs1QlMode(setStale?: Dispatch<boolean>) {
-  return useMutation(PWFS1_QL_MODE, {
-    onCompleted: () => setStale?.(true),
-  });
+export function usePwfs1QlMode() {
+  return useMutation(PWFS1_QL_MODE);
 }
 
 export const PWFS2_QL_MODE = graphql(`
   mutation SetPwfs2QlMode($mode: QlMode) {
     pwfs2QlMode(mode: $mode) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
-export function usePwfs2QlMode(setStale?: Dispatch<boolean>) {
-  return useMutation(PWFS2_QL_MODE, {
-    onCompleted: () => setStale?.(true),
-  });
+export function usePwfs2QlMode() {
+  return useMutation(PWFS2_QL_MODE);
 }
 
 export const OIWFS_QL_MODE = graphql(`
   mutation SetOiwfsQlMode($mode: QlMode) {
     oiwfsQlMode(mode: $mode) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
-export function useOiwfsQlMode(setStale?: Dispatch<boolean>) {
-  return useMutation(OIWFS_QL_MODE, {
-    onCompleted: () => setStale?.(true),
-  });
+export function useOiwfsQlMode() {
+  return useMutation(OIWFS_QL_MODE);
 }
 
 export type QlModeResult = ReturnType<typeof useOiwfsQlMode | typeof usePwfs1QlMode | typeof usePwfs2QlMode>;
@@ -180,8 +164,7 @@ export type StopObserveResult = ReturnType<
 export const TAKE_SKY = graphql(`
   mutation WfsSky($period: TimeSpanInput!, $wfs: GuideProbe!) {
     wfsSky(period: $period, wfs: $wfs) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

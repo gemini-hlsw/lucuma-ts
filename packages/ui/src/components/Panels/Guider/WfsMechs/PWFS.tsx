@@ -52,12 +52,8 @@ function PWFS({
 
   const loading = mechsStateLoading || filterLoading || fieldStopLoading;
 
-  const [filterMovingLabel, setRequestedFilter] = useMovingLabel(mechsStateLoading, data?.filter, filterOptions);
-  const [fieldStopMovingLabel, setRequestedFieldStop] = useMovingLabel(
-    mechsStateLoading,
-    data?.fieldStop,
-    fieldStopOptions,
-  );
+  const [filterMovingLabel, requestFilter] = useMovingLabel(mechsStateLoading, data?.filter, filterOptions);
+  const [fieldStopMovingLabel, requestFieldStop] = useMovingLabel(mechsStateLoading, data?.fieldStop, fieldStopOptions);
 
   return (
     <div className="pwfs">
@@ -70,10 +66,9 @@ function PWFS({
         loading={loading}
         value={filterMovingLabel ?? data?.filter ?? null}
         options={filterMovingLabel ? [filterMovingLabel] : filterOptions}
-        onChange={(e) => {
-          setRequestedFilter(e.value as PwfsFilter);
-          return setFilter({ variables: { filter: e.value as PwfsFilter } });
-        }}
+        onChange={(e) =>
+          requestFilter(e.value as PwfsFilter, setFilter({ variables: { filter: e.value as PwfsFilter } }))
+        }
         placeholder="Select filter"
       />
 
@@ -86,10 +81,12 @@ function PWFS({
         loading={loading}
         value={fieldStopMovingLabel ?? data?.fieldStop ?? null}
         options={fieldStopMovingLabel ? [fieldStopMovingLabel] : fieldStopOptions}
-        onChange={(e) => {
-          setRequestedFieldStop(e.value as PwfsFieldStop);
-          return setFieldStop({ variables: { fieldStop: e.value as PwfsFieldStop } });
-        }}
+        onChange={(e) =>
+          requestFieldStop(
+            e.value as PwfsFieldStop,
+            setFieldStop({ variables: { fieldStop: e.value as PwfsFieldStop } }),
+          )
+        }
         placeholder="Select stop"
       />
     </div>

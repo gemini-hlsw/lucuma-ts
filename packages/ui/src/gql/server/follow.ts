@@ -4,8 +4,7 @@ import { graphql } from './gen';
 export const MOUNT_FOLLOW_MUTATION = graphql(`
   mutation ChangeMountState($enable: Boolean!) {
     mountFollow(enable: $enable) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -14,8 +13,7 @@ export const MOUNT_FOLLOW_MUTATION = graphql(`
 export const ROTATOR_FOLLOW_MUTATION = graphql(`
   mutation ChangeRotatorState($enable: Boolean!) {
     rotatorFollow(enable: $enable) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -24,8 +22,7 @@ export const ROTATOR_FOLLOW_MUTATION = graphql(`
 export const SCS_FOLLOW_MUTATION = graphql(`
   mutation ChangeScsState($enable: Boolean!) {
     scsFollow(enable: $enable) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -34,8 +31,7 @@ export const SCS_FOLLOW_MUTATION = graphql(`
 export const OIWFS_FOLLOW_MUTATION = graphql(`
   mutation ChangeOiwfsState($enable: Boolean!) {
     oiwfsFollow(enable: $enable) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -43,8 +39,7 @@ export const OIWFS_FOLLOW_MUTATION = graphql(`
 export const PWFS1_FOLLOW_MUTATION = graphql(`
   mutation ChangePwfs1State($enable: Boolean!) {
     pwfs1Follow(enable: $enable) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -52,8 +47,7 @@ export const PWFS1_FOLLOW_MUTATION = graphql(`
 export const PWFS2_FOLLOW_MUTATION = graphql(`
   mutation ChangePwfs2State($enable: Boolean!) {
     pwfs2Follow(enable: $enable) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -61,8 +55,7 @@ export const PWFS2_FOLLOW_MUTATION = graphql(`
 export const ALTAIR_FOLLOW_MUTATION = graphql(`
   mutation ChangeAltairState($enable: Boolean!) {
     altairFollow(enable: $enable) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

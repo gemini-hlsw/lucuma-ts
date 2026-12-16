@@ -6,6 +6,7 @@ import {
   defaultDataIdFromObject,
   HttpLink,
   InMemoryCache,
+  Observable,
   ServerError,
 } from '@apollo/client';
 import { BatchHttpLink } from '@apollo/client/link/batch-http';
@@ -13,6 +14,7 @@ import { SetContextLink } from '@apollo/client/link/context';
 import { ErrorLink } from '@apollo/client/link/error';
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions';
 import { toastAtom, withAbsoluteUri } from '@gemini-hlsw/lucuma-common-ui';
+import { failedOutcomes } from '@gql/server/OperationOutcome';
 import { SERVER_CONFIGURATION } from '@gql/server/ServerConfiguration';
 import { OperationTypeNode } from 'graphql/language';
 import { createClient as createWsClient } from 'graphql-ws';
@@ -25,6 +27,16 @@ const navigateServerURI = withAbsoluteUri('/navigate/graphql');
 const navigateServerWsURI = withAbsoluteUri('/navigate/ws', true);
 const navigateConfigsURI = withAbsoluteUri('/db');
 
+function showErrorToast(summary: string, detail: string | undefined) {
+  store.get(toastAtom)?.show({
+    severity: 'error',
+    contentClassName: 'graphql-error-toast',
+    summary,
+    detail,
+    life: 10000,
+  });
+}
+
 // Log errors to the console and show a toast
 const errorLink = new ErrorLink(({ error, result, operation }) => {
   const ctx = operation.getContext();
@@ -34,13 +46,7 @@ const errorLink = new ErrorLink(({ error, result, operation }) => {
   const errorMessage = (ctx.error?.detail ?? combinedErrors?.message ?? error.message)?.trim();
 
   if (errorMessage) {
-    store.get(toastAtom)?.show({
-      severity: 'error',
-      contentClassName: 'graphql-error-toast',
-      summary: ctx.error?.summary ?? 'GraphQL error',
-      detail: errorMessage,
-      life: 10000,
-    });
+    showErrorToast(ctx.error?.summary ?? 'GraphQL error', errorMessage);
   }
 
   if (combinedErrors) {
@@ -53,6 +59,28 @@ const errorLink = new ErrorLink(({ error, result, operation }) => {
     console.error(`Other error: ${error.message}`);
   }
 });
+
+/**
+ * Shows a toast when the navigate server reports that a command failed.
+ *
+ * A failed command is a valid GraphQL response with an `OperationOutcome` of `FAILURE`, so `errorLink` does not see it.
+ * The result goes on to the caller unchanged.
+ */
+export const operationOutcomeLink = new ApolloLink(
+  (operation, forward) =>
+    new Observable((observer) =>
+      forward(operation).subscribe({
+        next: (result) => {
+          for (const [command, { msg }] of failedOutcomes(result.data)) {
+            showErrorToast(`Command failed: ${command}`, msg?.trim());
+          }
+          observer.next(result);
+        },
+        error: (error) => observer.error(error),
+        complete: () => observer.complete(),
+      }),
+    ),
+);
 
 function createClient() {
   const cache = makeCache();
@@ -119,7 +147,7 @@ function createClient() {
           ApolloLink.split(
             ({ operationType }) => operationType === OperationTypeNode.SUBSCRIPTION,
             wsLink,
-            navigateCommandServer,
+            operationOutcomeLink.concat(navigateCommandServer),
           ),
         ),
       ),

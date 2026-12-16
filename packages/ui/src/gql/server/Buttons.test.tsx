@@ -1,3 +1,4 @@
+import { useQuery } from '@apollo/client/react';
 import { CAL_PARAMS } from '@gql/configs/CalParams';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_INSTRUMENT } from '@gql/configs/Instrument';
@@ -5,6 +6,7 @@ import { GET_ROTATOR } from '@gql/configs/Rotator';
 import { GET_TARGETS } from '@gql/configs/Target';
 import type { MockedResponseOf } from '@gql/util';
 import type { VariablesOf } from '@graphql-typed-document-node/core';
+import type { ReactNode } from 'react';
 import { userEvent } from 'vitest/browser';
 
 import {
@@ -20,15 +22,18 @@ import {
   createRotator,
   createSidereal,
   createTarget,
+  createTelescopeState,
 } from '@/test/create';
-import { operationOutcome } from '@/test/helpers';
+import { failedOperationOutcome, operationOutcome } from '@/test/helpers';
 import { renderWithContext } from '@/test/render';
+import type { TelescopeState } from '@/types';
 
-import { AOWFS, EcsDome, EcsShutters, OIWFS, Slew } from './Buttons';
+import { AOWFS, CRCS, EcsDome, EcsShutters, OIWFS, SCS, Slew } from './Buttons';
 import { ECS_DISABLE_DOME_MUTATION, ECS_DISABLE_SHUTTERS_MUTATION } from './ecs';
-import { ALTAIR_FOLLOW_MUTATION, OIWFS_FOLLOW_MUTATION } from './follow';
+import { ALTAIR_FOLLOW_MUTATION, OIWFS_FOLLOW_MUTATION, ROTATOR_FOLLOW_MUTATION, SCS_FOLLOW_MUTATION } from './follow';
 import { GET_INSTRUMENT_PORT } from './Instrument';
 import { SLEW_MUTATION } from './Slew';
+import { GET_TELESCOPE_STATE } from './TelescopeState';
 
 describe(Slew, () => {
   it('should call slew mutation when pressed', async () => {
@@ -145,6 +150,49 @@ describe(Slew, () => {
         },
       }
     `);
+  });
+});
+
+describe(SCS, () => {
+  it('keeps its own parked state when it starts to follow', async () => {
+    const sut = await renderWithContext(<WithTelescopeState>{({ scs }) => <SCS state={scs} />}</WithTelescopeState>, {
+      mocks: [parkedMountMock, scsFollowMutationMock],
+    });
+    const button = sut.getByRole('button');
+    await expect.element(button).toHaveAttribute('title', 'Not following, Not parked, Used subsystem');
+
+    await userEvent.click(button);
+
+    await expect.element(button).toHaveAttribute('title', 'Following, Not parked, Used subsystem');
+  });
+
+  it('keeps its state when the command fails', async () => {
+    const sut = await renderWithContext(<WithTelescopeState>{({ scs }) => <SCS state={scs} />}</WithTelescopeState>, {
+      mocks: [parkedMountMock, scsFollowFailureMock],
+    });
+    const button = sut.getByRole('button');
+
+    await userEvent.click(button);
+    // The button is disabled while a command runs, so the second click occurs after the first failure is processed
+    await userEvent.click(button);
+
+    await expect.poll(() => scsFollowFailureMock.result).toHaveBeenCalledTimes(2);
+    await expect.element(button).toHaveAttribute('title', 'Not following, Not parked, Used subsystem');
+  });
+});
+
+describe(CRCS, () => {
+  it('keeps its own parked state when it starts to follow', async () => {
+    const sut = await renderWithContext(
+      <WithTelescopeState>{({ crcs }) => <CRCS state={crcs} />}</WithTelescopeState>,
+      { mocks: [parkedMountMock, crcsFollowMutationMock] },
+    );
+    const button = sut.getByRole('button');
+    await expect.element(button).toHaveAttribute('title', 'Not following, Not parked, Used subsystem');
+
+    await userEvent.click(button);
+
+    await expect.element(button).toHaveAttribute('title', 'Following, Not parked, Used subsystem');
   });
 });
 
@@ -407,3 +455,48 @@ const altairFollowMutationMock = {
     },
   },
 } satisfies MockedResponseOf<typeof ALTAIR_FOLLOW_MUTATION>;
+
+/** Renders a button with the state from the cache, so that a cache update shows in the DOM. */
+function WithTelescopeState({ children }: { children: (state: TelescopeState) => ReactNode }) {
+  const { data } = useQuery(GET_TELESCOPE_STATE);
+  return data ? children(data.telescopeState) : null;
+}
+
+const parkedMountMock = {
+  request: { query: GET_TELESCOPE_STATE },
+  result: {
+    data: {
+      telescopeState: createTelescopeState({
+        mount: createMechSystemState({ parked: 'PARKED' }),
+        scs: createMechSystemState({ follow: 'NOT_FOLLOWING' }),
+        crcs: createMechSystemState({ follow: 'NOT_FOLLOWING' }),
+      }),
+    },
+  },
+} satisfies MockedResponseOf<typeof GET_TELESCOPE_STATE>;
+
+const scsFollowMutationMock = {
+  request: {
+    query: SCS_FOLLOW_MUTATION,
+    variables: { enable: true },
+  },
+  result: { data: { scsFollow: operationOutcome } },
+} satisfies MockedResponseOf<typeof SCS_FOLLOW_MUTATION>;
+
+const crcsFollowMutationMock = {
+  request: {
+    query: ROTATOR_FOLLOW_MUTATION,
+    variables: { enable: true },
+  },
+  result: { data: { rotatorFollow: operationOutcome } },
+} satisfies MockedResponseOf<typeof ROTATOR_FOLLOW_MUTATION>;
+
+const scsFollowFailureMock = {
+  request: {
+    query: SCS_FOLLOW_MUTATION,
+    variables: { enable: true },
+  },
+  result: vi.fn(() => ({
+    data: { scsFollow: failedOperationOutcome },
+  })),
+} satisfies MockedResponseOf<typeof SCS_FOLLOW_MUTATION>;

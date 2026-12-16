@@ -43,6 +43,7 @@ export type {
   GuideConfigurationStateItemFragment as GuideState,
   LogMessageItemFragment as LogMessage,
   MechSystemStateItemFragment as MechSystemState,
+  OperationOutcomeItemFragment as OperationOutcome,
   PwfsMechsStateItemFragment as PwfsMechs,
   ServerConfigurationItemFragment as ServerConfiguration,
   ShutterModeItemFragment as ShutterMode,

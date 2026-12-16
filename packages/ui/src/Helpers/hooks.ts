@@ -17,7 +17,6 @@ export function useStale() {
 
   return [stale, setStale] as const;
 }
-export type SetStale = ReturnType<typeof useStale>[1];
 
 /**
  * useAudio hook to play audio files

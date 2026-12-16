@@ -3,6 +3,7 @@ import { useQueryAndSubscription } from '@gql/use-query-and-subscription';
 import type { Dispatch } from 'react';
 
 import { graphql } from './gen';
+import { onSuccess } from './OperationOutcome';
 
 export const NAVIGATE_STATE_FRAGMENT = graphql(`
   fragment NavigateStateItem on NavigateState {
@@ -59,15 +60,14 @@ export function useOiwfsConfigState() {
 const OIWFS_CIRCULAR_BUFFER = graphql(`
   mutation SetOiwfsCircularBuffer($enabled: Boolean!) {
     oiwfsCircularBuffer(enable: $enabled) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function useSetOiwfsCircularBuffer(setStale: Dispatch<boolean>) {
   return useMutation(OIWFS_CIRCULAR_BUFFER, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
@@ -94,15 +94,14 @@ export function usePwfs1ConfigState() {
 const PWFS1_CIRCULAR_BUFFER = graphql(`
   mutation SetPwfs1CircularBuffer($enabled: Boolean!) {
     pwfs1CircularBuffer(enable: $enabled) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function useSetPwfs1CircularBuffer(setStale: Dispatch<boolean>) {
   return useMutation(PWFS1_CIRCULAR_BUFFER, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
@@ -129,14 +128,13 @@ export function usePwfs2ConfigState() {
 export const PWFS2_CIRCULAR_BUFFER = graphql(`
   mutation SetPwfs2CircularBuffer($enabled: Boolean!) {
     pwfs2CircularBuffer(enable: $enabled) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 
 export function useSetPwfs2CircularBuffer(setStale: Dispatch<boolean>) {
   return useMutation(PWFS2_CIRCULAR_BUFFER, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }

@@ -15,7 +15,7 @@ import type { MockedResponseOf } from '@gql/util';
 import { userEvent } from 'vitest/browser';
 
 import { createConfiguration, createGuideState, createWfsConfigState } from '@/test/create';
-import { operationOutcome } from '@/test/helpers';
+import { failedOperationOutcome, operationOutcome } from '@/test/helpers';
 import { renderWithContext } from '@/test/render';
 
 import { OiwfsWavefrontSensor, Pwfs1WavefrontSensor, Pwfs2WavefrontSensor } from './WavefrontSensor';
@@ -37,6 +37,19 @@ describe('WavefrontSensor', () => {
     expect(pwfs1ObserveMock.request.variables).toHaveBeenCalledExactlyOnceWith({
       period: { milliseconds: (1 / freq) * 1000 },
     });
+  });
+
+  it('lets the operator retry at once when the server rejects the observe', async () => {
+    const sut = await renderWithContext(<Pwfs1WavefrontSensor canEdit={true} />, {
+      mocks: [{ ...pwfs1ObserveMock, result: { data: { pwfs1Observe: failedOperationOutcome } } }, ...mocks],
+    });
+
+    const start = sut.getByRole('button', { name: 'Start' });
+    await userEvent.click(start);
+
+    await expect.poll(() => pwfs1ObserveMock.request.variables).toHaveBeenCalledOnce();
+    // Shorter than the 1.5 seconds that `useStale` waits for new data
+    await expect.element(start, { timeout: 1000 }).toBeEnabled();
   });
 
   it('should send sky with correct frequency', async () => {

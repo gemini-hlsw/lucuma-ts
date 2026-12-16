@@ -2,6 +2,7 @@ import { isNotNullish, type Labelled, when } from '@gemini-hlsw/lucuma-common-ui
 import { useCalParams } from '@gql/configs/CalParams';
 import type { AcFilter, AcLens, AcNdFilter, AcWindowSize } from '@gql/server/gen/graphql';
 import { useAcFilter, useAcLens, useAcMechsState, useAcNdFilter, useAcWindowSize } from '@gql/server/MechsState';
+import { onSuccess } from '@gql/server/OperationOutcome';
 import { useServerConfigValue } from '@gql/server/ServerConfiguration';
 import { Dropdown } from 'primereact/dropdown';
 import { useState } from 'react';
@@ -62,9 +63,9 @@ export function ACHR({ disabled }: { disabled: boolean }) {
 
   const [auxWindowSize, setAuxWindowSize] = useState<AcWindowSize | null>(null);
 
-  const [lensMovingLabel, setRequestedLens] = useMovingLabel(mechsStateLoading, mechsState?.lens, lensOptions);
-  const [filterMovingLabel, setRequestedFilter] = useMovingLabel(mechsStateLoading, mechsState?.filter, filterOptions);
-  const [ndFilterMovingLabel, setRequestedNdFilter] = useMovingLabel(
+  const [lensMovingLabel, requestLens] = useMovingLabel(mechsStateLoading, mechsState?.lens, lensOptions);
+  const [filterMovingLabel, requestFilter] = useMovingLabel(mechsStateLoading, mechsState?.filter, filterOptions);
+  const [ndFilterMovingLabel, requestNdFilter] = useMovingLabel(
     mechsStateLoading,
     mechsState?.ndFilter,
     ndFilterOptions,
@@ -81,10 +82,7 @@ export function ACHR({ disabled }: { disabled: boolean }) {
         disabled={disabled || isNotNullish(lensMovingLabel)}
         value={lensMovingLabel ?? mechsState?.lens ?? null}
         options={lensMovingLabel ? [lensMovingLabel] : lensOptions}
-        onChange={(e) => {
-          setRequestedLens(e.value as AcLens);
-          return setLens({ variables: { lens: e.value as AcLens } });
-        }}
+        onChange={(e) => requestLens(e.value as AcLens, setLens({ variables: { lens: e.value as AcLens } }))}
         placeholder="Select lens pos"
       />
 
@@ -97,10 +95,7 @@ export function ACHR({ disabled }: { disabled: boolean }) {
         disabled={disabled || isNotNullish(filterMovingLabel)}
         value={filterMovingLabel ?? mechsState?.filter ?? null}
         options={filterMovingLabel ? [filterMovingLabel] : filterOptions}
-        onChange={(e) => {
-          setRequestedFilter(e.value as AcFilter);
-          return setFilter({ variables: { filter: e.value as AcFilter } });
-        }}
+        onChange={(e) => requestFilter(e.value as AcFilter, setFilter({ variables: { filter: e.value as AcFilter } }))}
         placeholder="Select filter"
       />
 
@@ -113,10 +108,9 @@ export function ACHR({ disabled }: { disabled: boolean }) {
         disabled={disabled || isNotNullish(ndFilterMovingLabel)}
         value={ndFilterMovingLabel ?? mechsState?.ndFilter ?? null}
         options={ndFilterMovingLabel ? [ndFilterMovingLabel] : ndFilterOptions}
-        onChange={(e) => {
-          setRequestedNdFilter(e.value as AcNdFilter);
-          return setNdFilter({ variables: { ndFilter: e.value as AcNdFilter } });
-        }}
+        onChange={(e) =>
+          requestNdFilter(e.value as AcNdFilter, setNdFilter({ variables: { ndFilter: e.value as AcNdFilter } }))
+        }
         placeholder="Select state"
       />
 
@@ -131,17 +125,17 @@ export function ACHR({ disabled }: { disabled: boolean }) {
           disabled={disabled}
           value={auxWindowSize}
           options={windowSizeOptions}
-          onChange={(e) => {
-            setAuxWindowSize(e.value as AcWindowSize);
-            return setWindowSize({
+          onChange={(e) =>
+            setWindowSize({
               variables: {
                 size: {
                   type: e.value as AcWindowSize,
                   center: when(e.value !== 'FULL' && calParams, (c) => ({ x: c.acqCamX, y: c.acqCamY })),
                 },
               },
-            });
-          }}
+              onCompleted: onSuccess(() => setAuxWindowSize(e.value as AcWindowSize)),
+            })
+          }
           placeholder="Select ROI"
         />
       </div>

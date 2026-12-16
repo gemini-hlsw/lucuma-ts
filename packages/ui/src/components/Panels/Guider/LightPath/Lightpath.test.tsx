@@ -6,7 +6,7 @@ import type { MockedResponseOf } from '@gql/util';
 import { userEvent } from 'vitest/browser';
 
 import { createConfiguration, createGuideLoop } from '@/test/create';
-import { operationOutcome } from '@/test/helpers';
+import { failedOperationOutcome, operationOutcome } from '@/test/helpers';
 import { renderWithContext } from '@/test/render';
 import type { Fpu, GuideLoop } from '@/types';
 
@@ -48,10 +48,12 @@ describe(LightPath, () => {
         instrument,
         lightSinkVariant,
       });
-      expect(updateGuideLoopMock.request.variables).toHaveBeenCalledExactlyOnceWith({
-        pk: 1,
-        lightPath: 'Sky → Instrument',
-      });
+      await expect
+        .poll(() => updateGuideLoopMock.request.variables)
+        .toHaveBeenCalledExactlyOnceWith({
+          pk: 1,
+          lightPath: 'Sky → Instrument',
+        });
     },
   );
 
@@ -67,10 +69,30 @@ describe(LightPath, () => {
       from: 'AO',
       instrument: 'ACQ_CAM_NORTH',
     });
-    expect(updateGuideLoopMock.request.variables).toHaveBeenCalledExactlyOnceWith({
-      pk: 1,
-      lightPath: 'Sky → AO → AC',
+    await expect
+      .poll(() => updateGuideLoopMock.request.variables)
+      .toHaveBeenCalledExactlyOnceWith({
+        pk: 1,
+        lightPath: 'Sky → AO → AC',
+      });
+  });
+
+  it('does not save the light path when the server rejects it', async () => {
+    const sut = await renderWithContext(<LightPath />, {
+      mocks: [
+        getGuideLoopMock,
+        getConfigurationMock('GMOS_NORTH', null),
+        { ...lightpathConfigMock, result: { data: { lightpathConfig: failedOperationOutcome } } },
+        updateGuideLoopMock,
+      ],
     });
+
+    const button = sut.getByRole('button', { name: 'Sky → AC' });
+    await userEvent.click(button);
+
+    await expect.poll(() => lightpathConfigMock.request.variables).toHaveBeenCalledOnce();
+    await expect.element(button).toBeEnabled();
+    expect(updateGuideLoopMock.request.variables).not.toHaveBeenCalled();
   });
 });
 
