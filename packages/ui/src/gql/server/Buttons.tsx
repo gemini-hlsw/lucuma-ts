@@ -12,7 +12,6 @@ import { Button } from 'primereact/button';
 import type { ReactNode } from 'react';
 
 import { BTN_CLASSES } from '@/Helpers/constants';
-import type { SetStale } from '@/Helpers/hooks';
 import type { EnclosureState, MechSystemState, SlewFlags, TelescopeState } from '@/types';
 
 import {
@@ -43,6 +42,7 @@ import {
   SCS_FOLLOW_MUTATION,
 } from './follow';
 import type { DomeMode, RunSlewMutationVariables, ShutterControlMode, ShutterModeInput } from './gen/graphql';
+import { failedOutcomes } from './OperationOutcome';
 import {
   ALTAIR_PARK_MUTATION,
   ALTAIR_UNPARK_MUTATION,
@@ -63,7 +63,6 @@ import { GET_TELESCOPE_STATE } from './TelescopeState';
 function MutationButton<TResult, TVariables extends OperationVariables>({
   mutation,
   variables,
-  setStale,
   icons,
   label,
   update,
@@ -72,17 +71,18 @@ function MutationButton<TResult, TVariables extends OperationVariables>({
   mutation: TypedDocumentNode<TResult, TVariables>;
   variables: TVariables;
   icons?: ReactNode[];
-  setStale?: SetStale;
   update?: MutationUpdaterFunction<TResult, TVariables, ApolloCache>;
 } & ButtonProps) {
   // eslint-disable-next-line @typescript-eslint/no-deprecated
   const [mutationFunction, { loading }] = useMutation<TResult, TVariables>(mutation, {
-    variables: variables,
-    onCompleted: () => setStale?.(true),
+    // A failed command changes nothing on the telescope, so the cache must keep its state
+    update: (cache, result, options) => {
+      if (!failedOutcomes(result.data).length) update?.(cache, result, options);
+    },
   });
 
   return (
-    <Button {...props} onClick={() => mutationFunction({ variables, update })} loading={props.loading || loading}>
+    <Button {...props} onClick={() => mutationFunction({ variables })} loading={props.loading || loading}>
       {icons?.length && <span className="mutation-button-icons">{icons}</span>}
       {label && <span className="p-button-label">{label}</span>}
     </Button>
@@ -91,82 +91,13 @@ function MutationButton<TResult, TVariables extends OperationVariables>({
 
 // BUTTONS
 
-export function MCS({ className, state, ...props }: ButtonProps & { state: MechSystemState | undefined }) {
-  const { classes, title, icons } = classNameForState(state, true);
-
-  return (
-    <MutationButton
-      mutation={MOUNT_FOLLOW_MUTATION}
-      variables={{ enable: state?.follow === 'NOT_FOLLOWING' }}
-      update={(cache, _result, { variables }) =>
-        updateTelescopeStateCache(cache, (telescopeState) => ({
-          ...telescopeState,
-          mount: {
-            ...telescopeState.mount,
-            follow: variables?.enable ? 'FOLLOWING' : 'NOT_FOLLOWING',
-          },
-        }))
-      }
-      {...props}
-      icons={icons}
-      title={title}
-      className={cn(className, classes)}
-    />
-  );
-}
-
-export function SCS({ className, state, ...props }: ButtonProps & { state: MechSystemState | undefined }) {
-  const { classes, title, icons } = classNameForState(state, true);
-  return (
-    <MutationButton
-      mutation={SCS_FOLLOW_MUTATION}
-      icons={icons}
-      variables={{ enable: state?.follow === 'NOT_FOLLOWING' }}
-      update={(cache, _result, { variables }) =>
-        updateTelescopeStateCache(cache, (telescopeState) => ({
-          ...telescopeState,
-          scs: {
-            ...telescopeState.mount,
-            follow: variables?.enable ? 'FOLLOWING' : 'NOT_FOLLOWING',
-          },
-        }))
-      }
-      {...props}
-      title={title}
-      className={cn(className, classes)}
-    />
-  );
-}
-
-export function CRCS({ className, state, ...props }: ButtonProps & { state: MechSystemState | undefined }) {
-  const { classes, title, icons } = classNameForState(state, true);
-  return (
-    <MutationButton
-      mutation={ROTATOR_FOLLOW_MUTATION}
-      icons={icons}
-      variables={{ enable: state?.follow === 'NOT_FOLLOWING' }}
-      update={(cache, _result, { variables }) =>
-        updateTelescopeStateCache(cache, (telescopeState) => ({
-          ...telescopeState,
-          crcs: {
-            ...telescopeState.mount,
-            follow: variables?.enable ? 'FOLLOWING' : 'NOT_FOLLOWING',
-          },
-        }))
-      }
-      {...props}
-      title={title}
-      className={cn(className, classes)}
-    />
-  );
-}
-
 /** Keys of `T` whose value is a `V`. */
 type KeysMatching<T, V> = { [K in keyof T]-?: T[K] extends V ? K : never }[keyof T];
 
-type WfsFollowProps = ButtonProps & { state: MechSystemState | undefined; inUse: boolean };
+type FollowProps = ButtonProps & { state: MechSystemState | undefined };
+type WfsFollowProps = FollowProps & { inUse: boolean };
 
-function WfsFollow<TResult>({
+function FollowButton<TResult>({
   mutation,
   stateKey,
   className,
@@ -199,20 +130,32 @@ function WfsFollow<TResult>({
   );
 }
 
+export function MCS(props: FollowProps) {
+  return <FollowButton mutation={MOUNT_FOLLOW_MUTATION} stateKey="mount" inUse {...props} />;
+}
+
+export function SCS(props: FollowProps) {
+  return <FollowButton mutation={SCS_FOLLOW_MUTATION} stateKey="scs" inUse {...props} />;
+}
+
+export function CRCS(props: FollowProps) {
+  return <FollowButton mutation={ROTATOR_FOLLOW_MUTATION} stateKey="crcs" inUse {...props} />;
+}
+
 export function PWFS1(props: WfsFollowProps) {
-  return <WfsFollow mutation={PWFS1_FOLLOW_MUTATION} stateKey="pwfs1" {...props} />;
+  return <FollowButton mutation={PWFS1_FOLLOW_MUTATION} stateKey="pwfs1" {...props} />;
 }
 
 export function PWFS2(props: WfsFollowProps) {
-  return <WfsFollow mutation={PWFS2_FOLLOW_MUTATION} stateKey="pwfs2" {...props} />;
+  return <FollowButton mutation={PWFS2_FOLLOW_MUTATION} stateKey="pwfs2" {...props} />;
 }
 
 export function AOWFS(props: WfsFollowProps) {
-  return <WfsFollow mutation={ALTAIR_FOLLOW_MUTATION} stateKey="altair" {...props} />;
+  return <FollowButton mutation={ALTAIR_FOLLOW_MUTATION} stateKey="altair" {...props} />;
 }
 
 export function OIWFS(props: WfsFollowProps) {
-  return <WfsFollow mutation={OIWFS_FOLLOW_MUTATION} stateKey="oiwfs" {...props} />;
+  return <FollowButton mutation={OIWFS_FOLLOW_MUTATION} stateKey="oiwfs" {...props} />;
 }
 
 export function McsPark(props: ButtonProps) {

@@ -6,16 +6,14 @@ import { graphql } from './gen';
 export const SWAP_TARGET_MUTATION = graphql(`
   mutation SwapTarget($swapConfig: SwapConfigInput!) {
     swapTarget(swapConfig: $swapConfig) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
 export const RESTORE_TARGET_MUTATION = graphql(`
   mutation RestoreTarget($config: TcsConfigInput!) {
     restoreTarget(config: $config) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

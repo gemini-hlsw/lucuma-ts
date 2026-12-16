@@ -5,8 +5,7 @@ import { graphql } from './gen';
 const TCS_CONFIG = graphql(`
   mutation ConfigureTcs($config: TcsConfigInput!) {
     tcsConfig(config: $config) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

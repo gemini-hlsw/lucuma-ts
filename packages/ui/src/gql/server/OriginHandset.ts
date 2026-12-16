@@ -32,8 +32,7 @@ export function useOriginAdjustmentOffset(options?: QueryAndSubscriptionOptions)
 const ADJUST_ORIGIN_MUTATION = graphql(`
   mutation AdjustOrigin($offset: HandsetAdjustmentInput!, $openLoops: Boolean!) {
     adjustOrigin(offset: $offset, openLoops: $openLoops) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -45,8 +44,7 @@ export function useAdjustOrigin() {
 const RESET_ORIGIN_ADJUSTMENT_MUTATION = graphql(`
   mutation ResetOriginAdjustment($openLoops: Boolean!) {
     resetOriginAdjustment(openLoops: $openLoops) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -58,8 +56,7 @@ export function useResetOriginAdjustment() {
 const ABSORB_ORIGIN_ADJUSTMENT_MUTATION = graphql(`
   mutation AbsorbOriginAdjustment {
     absorbOriginAdjustment {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

@@ -42,8 +42,7 @@ export function useGuideState() {
 const GUIDE_ENABLE = graphql(`
   mutation GuideEnable($config: GuideConfigurationInput!) {
     guideEnable(config: $config) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -55,8 +54,7 @@ export function useGuideEnable() {
 const GUIDE_DISABLE = graphql(`
   mutation GuideDisable {
     guideDisable {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

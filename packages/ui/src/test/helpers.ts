@@ -1,5 +1,6 @@
 import { fakeJwt, serviceUser } from '@gemini-hlsw/lucuma-common-ui/testing';
-import type { GuideEnableMutation } from '@gql/server/gen/graphql';
+
+import type { OperationOutcome } from '@/types';
 
 /** Twenty years, so the token outlives any test run. */
 const TWENTY_YEARS = 20 * 365 * 24 * 60 * 60;
@@ -18,5 +19,3 @@ export const operationOutcome: OperationOutcome = {
   result: 'SUCCESS',
   msg: null,
 };
-
-export type OperationOutcome = GuideEnableMutation['guideEnable'];

@@ -5,8 +5,7 @@ import { graphql } from './gen/gql';
 export const REFRESH_EPHEMERIS_FILES_MUTATION = graphql(`
   mutation RefreshEphemerisFiles($observingNight: Date!) {
     refreshEphemerisFiles(observingNight: $observingNight) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

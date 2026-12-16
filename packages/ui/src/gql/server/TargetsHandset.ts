@@ -60,8 +60,7 @@ export function useTargetAdjustmentOffsets(options?: QueryAndSubscriptionOptions
 export const ADJUST_TARGET_MUTATION = graphql(`
   mutation AdjustTarget($target: AdjustTarget!, $offset: HandsetAdjustmentInput!, $openLoops: Boolean!) {
     adjustTarget(target: $target, offset: $offset, openLoops: $openLoops) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -73,8 +72,7 @@ export function useAdjustTarget() {
 export const RESET_TARGET_ADJUSTMENT_MUTATION = graphql(`
   mutation ResetTargetAdjustment($target: AdjustTarget!, $openLoops: Boolean!) {
     resetTargetAdjustment(target: $target, openLoops: $openLoops) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -86,8 +84,7 @@ export function useResetTargetAdjustment() {
 export const ABSORB_TARGET_ADJUSTMENT_MUTATION = graphql(`
   mutation AbsorbTargetAdjustment($target: AdjustTarget!) {
     absorbTargetAdjustment(target: $target) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

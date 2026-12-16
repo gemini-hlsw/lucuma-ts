@@ -54,8 +54,7 @@ export function usePointingAdjustmentOffset(options?: QueryAndSubscriptionOption
 const ADJUST_POINTING_MUTATION = graphql(`
   mutation AdjustPointing($offset: HandsetAdjustmentInput!) {
     adjustPointing(offset: $offset) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -67,8 +66,7 @@ export function useAdjustPointing() {
 const RESET_LOCAL_POINTING_ADJUSTMENT_MUTATION = graphql(`
   mutation ResetLocalPointingAdjustment {
     resetLocalPointingAdjustment {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -80,8 +78,7 @@ export function useResetLocalPointingAdjustment() {
 const RESET_GUIDE_POINTING_ADJUSTMENT_MUTATION = graphql(`
   mutation ResetGuidePointingAdjustment {
     resetGuidePointingAdjustment {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -93,8 +90,7 @@ export function useResetGuidePointingAdjustment() {
 const ABSORB_GUIDE_POINTING_ADJUSTMENT_MUTATION = graphql(`
   mutation AbsorbGuidePointingAdjustment {
     absorbGuidePointingAdjustment {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

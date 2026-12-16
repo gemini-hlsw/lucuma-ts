@@ -37,8 +37,7 @@ export function useAcquisitionAdjustmentState() {
 const ACQUISITION_ADJUSTMENT = graphql(`
   mutation AcquisitionAdjustment($input: AcquisitionAdjustmentInput!) {
     acquisitionAdjustment(adjustment: $input) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

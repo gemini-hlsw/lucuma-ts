@@ -59,8 +59,7 @@ export function useOiwfsConfigState() {
 const OIWFS_CIRCULAR_BUFFER = graphql(`
   mutation SetOiwfsCircularBuffer($enabled: Boolean!) {
     oiwfsCircularBuffer(enable: $enabled) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -94,8 +93,7 @@ export function usePwfs1ConfigState() {
 const PWFS1_CIRCULAR_BUFFER = graphql(`
   mutation SetPwfs1CircularBuffer($enabled: Boolean!) {
     pwfs1CircularBuffer(enable: $enabled) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -129,8 +127,7 @@ export function usePwfs2ConfigState() {
 export const PWFS2_CIRCULAR_BUFFER = graphql(`
   mutation SetPwfs2CircularBuffer($enabled: Boolean!) {
     pwfs2CircularBuffer(enable: $enabled) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

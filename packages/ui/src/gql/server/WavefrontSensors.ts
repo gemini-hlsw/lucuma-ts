@@ -6,8 +6,7 @@ import { graphql } from './gen';
 export const OIWFS_OBSERVE = graphql(`
   mutation OiwfsObserve($period: TimeSpanInput!) {
     oiwfsObserve(period: $period) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -21,8 +20,7 @@ export function useOiwfsObserve(setStale: Dispatch<boolean>) {
 const OIWFS_STOP_OBSERVE = graphql(`
   mutation OiwfsStopObserve {
     oiwfsStopObserve {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -36,8 +34,7 @@ export function useOiwfsStopObserve(setStale: Dispatch<boolean>) {
 export const PWFS1_OBSERVE = graphql(`
   mutation Pwfs1Observe($period: TimeSpanInput!) {
     pwfs1Observe(period: $period) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -51,8 +48,7 @@ export function usePwfs1Observe(setStale: Dispatch<boolean>) {
 const PWFS1_STOP_OBSERVE = graphql(`
   mutation Pwfs1StopObserve {
     pwfs1StopObserve {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -66,8 +62,7 @@ export function usePwfs1StopObserve(setStale: Dispatch<boolean>) {
 const PWFS2_OBSERVE = graphql(`
   mutation Pwfs2Observe($period: TimeSpanInput!) {
     pwfs2Observe(period: $period) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -81,8 +76,7 @@ export function usePwfs2Observe(setStale: Dispatch<boolean>) {
 const PWFS2_STOP_OBSERVE = graphql(`
   mutation Pwfs2StopObserve {
     pwfs2StopObserve {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -96,8 +90,7 @@ export function usePwfs2StopObserve(setStale: Dispatch<boolean>) {
 const AC_OBSERVE = graphql(`
   mutation AcObserve($period: TimeSpanInput!) {
     acObserve(period: $period) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -111,8 +104,7 @@ export function useAcObserve(setStale: Dispatch<boolean>) {
 const AC_STOP_OBSERVE = graphql(`
   mutation AcStopObserve {
     acStopObserve {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -126,8 +118,7 @@ export function useAcStopObserve(setStale: Dispatch<boolean>) {
 export const PWFS1_QL_MODE = graphql(`
   mutation SetPwfs1QlMode($mode: QlMode) {
     pwfs1QlMode(mode: $mode) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -141,8 +132,7 @@ export function usePwfs1QlMode(setStale?: Dispatch<boolean>) {
 export const PWFS2_QL_MODE = graphql(`
   mutation SetPwfs2QlMode($mode: QlMode) {
     pwfs2QlMode(mode: $mode) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -156,8 +146,7 @@ export function usePwfs2QlMode(setStale?: Dispatch<boolean>) {
 export const OIWFS_QL_MODE = graphql(`
   mutation SetOiwfsQlMode($mode: QlMode) {
     oiwfsQlMode(mode: $mode) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -180,8 +169,7 @@ export type StopObserveResult = ReturnType<
 export const TAKE_SKY = graphql(`
   mutation WfsSky($period: TimeSpanInput!, $wfs: GuideProbe!) {
     wfsSky(period: $period, wfs: $wfs) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);

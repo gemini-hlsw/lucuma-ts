@@ -34,8 +34,7 @@ export function useAcMechsState() {
 export const AC_LENS = graphql(`
   mutation AcLens($lens: AcLens!) {
     acLens(lens: $lens) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -47,8 +46,7 @@ export function useAcLens() {
 export const AC_FILTER = graphql(`
   mutation AcFilter($filter: AcFilter!) {
     acFilter(filter: $filter) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -60,8 +58,7 @@ export function useAcFilter() {
 export const AC_ND_FILTER = graphql(`
   mutation AcNdFilter($ndFilter: AcNdFilter!) {
     acNdFilter(ndFilter: $ndFilter) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -73,8 +70,7 @@ export function useAcNdFilter() {
 export const AC_WINDOW_SIZE = graphql(`
   mutation AcWindowSize($size: AcWindowInput!) {
     acWindowSize(size: $size) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -135,8 +131,7 @@ export type PwfsMechsStateResult = ReturnType<typeof usePwfs1MechsState | typeof
 export const PWFS1_FILTER = graphql(`
   mutation Pwfs1Filter($filter: PwfsFilter!) {
     pwfs1Filter(filter: $filter) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -148,8 +143,7 @@ export function usePwfs1Filter() {
 export const PWFS2_FILTER = graphql(`
   mutation Pwfs2Filter($filter: PwfsFilter!) {
     pwfs2Filter(filter: $filter) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -163,8 +157,7 @@ export function usePwfs2Filter() {
 export const PWFS1_FIELD_STOP = graphql(`
   mutation Pwfs1FieldStop($fieldStop: PwfsFieldStop!) {
     pwfs1FieldStop(fieldStop: $fieldStop) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
@@ -176,8 +169,7 @@ export function usePwfs1FieldStop() {
 export const PWFS2_FIELD_STOP = graphql(`
   mutation Pwfs2FieldStop($fieldStop: PwfsFieldStop!) {
     pwfs2FieldStop(fieldStop: $fieldStop) {
-      result
-      msg
+      ...OperationOutcomeItem
     }
   }
 `);
