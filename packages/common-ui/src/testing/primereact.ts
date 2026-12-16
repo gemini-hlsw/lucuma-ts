@@ -41,3 +41,7 @@ export async function selectDropdownOption(
   await expect.element(option).toBeVisible();
   await userEvent.click(option);
 }
+
+/** The text that the operator sees in a dropdown. Its labelled input is hidden and keeps the last selection. */
+export const visibleLabel = (input: Locator) =>
+  input.element().closest('.p-dropdown')?.querySelector('.p-dropdown-label');

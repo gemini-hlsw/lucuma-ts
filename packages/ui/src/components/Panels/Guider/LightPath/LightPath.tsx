@@ -10,6 +10,7 @@ import type {
   Site,
 } from '@gql/server/gen/graphql';
 import { useLightpathConfig } from '@gql/server/Lightpath';
+import { hasFailed } from '@gql/server/OperationOutcome';
 import { useServerConfigValue } from '@gql/server/ServerConfiguration';
 import { Title } from '@Shared/Title/Title';
 import { createLightSinkVariant } from '@Telescope/Targets/inputs';
@@ -78,10 +79,9 @@ export function LightPath() {
     instrument: Instrument,
     lightSinkVariant: LightSinkVariant | null | undefined,
   ) {
-    await Promise.all([
-      modifyGuideLoop('lightPath', newLightPath),
-      updateLightpathConfig({ variables: { from, instrument, lightSinkVariant } }),
-    ]);
+    const { data } = await updateLightpathConfig({ variables: { from, instrument, lightSinkVariant } });
+    // A rejected command does not move the light path, so keep the saved one
+    if (!hasFailed(data)) await modifyGuideLoop('lightPath', newLightPath);
   }
 
   const lightPathConfigurations = lightPathConfigForInstrument(instrument, site, fpu);

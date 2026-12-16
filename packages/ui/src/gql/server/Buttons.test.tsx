@@ -24,7 +24,7 @@ import {
   createTarget,
   createTelescopeState,
 } from '@/test/create';
-import { operationOutcome } from '@/test/helpers';
+import { failedOperationOutcome, operationOutcome } from '@/test/helpers';
 import { renderWithContext } from '@/test/render';
 import type { TelescopeState } from '@/types';
 
@@ -497,6 +497,6 @@ const scsFollowFailureMock = {
     variables: { enable: true },
   },
   result: vi.fn(() => ({
-    data: { scsFollow: { ...operationOutcome, result: 'FAILURE' as const, msg: 'SCS is locked' } },
+    data: { scsFollow: failedOperationOutcome },
   })),
 } satisfies MockedResponseOf<typeof SCS_FOLLOW_MUTATION>;

@@ -42,7 +42,7 @@ import {
   SCS_FOLLOW_MUTATION,
 } from './follow';
 import type { DomeMode, RunSlewMutationVariables, ShutterControlMode, ShutterModeInput } from './gen/graphql';
-import { failedOutcomes } from './OperationOutcome';
+import { hasFailed } from './OperationOutcome';
 import {
   ALTAIR_PARK_MUTATION,
   ALTAIR_UNPARK_MUTATION,
@@ -77,7 +77,7 @@ function MutationButton<TResult, TVariables extends OperationVariables>({
   const [mutationFunction, { loading }] = useMutation<TResult, TVariables>(mutation, {
     // A failed command changes nothing on the telescope, so the cache must keep its state
     update: (cache, result, options) => {
-      if (!failedOutcomes(result.data).length) update?.(cache, result, options);
+      if (!hasFailed(result.data)) update?.(cache, result, options);
     },
   });
 

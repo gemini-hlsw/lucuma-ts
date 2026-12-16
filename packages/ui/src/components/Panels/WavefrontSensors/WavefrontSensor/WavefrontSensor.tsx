@@ -12,7 +12,7 @@ import {
   useSetPwfs1CircularBuffer,
   useSetPwfs2CircularBuffer,
 } from '@gql/server/NavigateState';
-import { failedOutcomes } from '@gql/server/OperationOutcome';
+import { onSuccess } from '@gql/server/OperationOutcome';
 import { useServerConfigValue } from '@gql/server/ServerConfiguration';
 import {
   type ObserveResult,
@@ -193,9 +193,7 @@ function WavefrontSensor({
             onChange={(e) =>
               setQlMode({
                 variables: { mode: e.value as QlMode },
-                onCompleted: (data) => {
-                  if (!failedOutcomes(data).length) setQl(e.value as QlMode);
-                },
+                onCompleted: onSuccess(() => setQl(e.value as QlMode)),
               })
             }
           />

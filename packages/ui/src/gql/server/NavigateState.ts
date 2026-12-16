@@ -3,6 +3,7 @@ import { useQueryAndSubscription } from '@gql/use-query-and-subscription';
 import type { Dispatch } from 'react';
 
 import { graphql } from './gen';
+import { onSuccess } from './OperationOutcome';
 
 export const NAVIGATE_STATE_FRAGMENT = graphql(`
   fragment NavigateStateItem on NavigateState {
@@ -66,7 +67,7 @@ const OIWFS_CIRCULAR_BUFFER = graphql(`
 
 export function useSetOiwfsCircularBuffer(setStale: Dispatch<boolean>) {
   return useMutation(OIWFS_CIRCULAR_BUFFER, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
@@ -100,7 +101,7 @@ const PWFS1_CIRCULAR_BUFFER = graphql(`
 
 export function useSetPwfs1CircularBuffer(setStale: Dispatch<boolean>) {
   return useMutation(PWFS1_CIRCULAR_BUFFER, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
@@ -134,6 +135,6 @@ export const PWFS2_CIRCULAR_BUFFER = graphql(`
 
 export function useSetPwfs2CircularBuffer(setStale: Dispatch<boolean>) {
   return useMutation(PWFS2_CIRCULAR_BUFFER, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }

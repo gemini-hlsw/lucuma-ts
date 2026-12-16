@@ -6,6 +6,7 @@ import { useRotator, useUpdateRotator } from '@gql/configs/Rotator';
 import type { useAcquisitionAdjustmentState } from '@gql/server/AcquisitionAdjustment';
 import { useAcquisitionAdjustment } from '@gql/server/AcquisitionAdjustment';
 import type { AcquistionAdjustmentCommand } from '@gql/server/gen/graphql';
+import { hasFailed } from '@gql/server/OperationOutcome';
 import { Button } from 'primereact/button';
 
 type AcquisitionAdjustmentState = NonNullable<
@@ -40,6 +41,21 @@ export function AcquisitionAdjustmentPrompt({ state }: { state: AcquisitionAdjus
       },
     });
 
+  const accept = async () => {
+    const { data } = await adjustCommand('USER_CONFIRMS');
+    // The telescope did not apply a rejected adjustment, so do not save its angles
+    if (hasFailed(data)) return;
+
+    await Promise.all([
+      when(isNotNullish(rotatorPk) && state.ipa, (ipa) =>
+        updateRotator({ variables: { pk: rotatorPk!, angle: parseNumber(ipa.degrees) } }),
+      ),
+      when(isNotNullish(instrument?.pk) && state.iaa, (iaa) =>
+        updateInstrument({ variables: { pk: instrument!.pk, iaa: parseNumber(iaa.degrees) } }),
+      ),
+    ]);
+  };
+
   return (
     <>
       <div className="acquisition-adjustment-prompt">
@@ -61,23 +77,7 @@ export function AcquisitionAdjustmentPrompt({ state }: { state: AcquisitionAdjus
           size="small"
           onClick={() => adjustCommand('USER_CANCELS')}
         />
-        <Button
-          loading={loading}
-          icon={<Check />}
-          label="Accept"
-          size="small"
-          onClick={() =>
-            Promise.all([
-              adjustCommand('USER_CONFIRMS'),
-              when(isNotNullish(rotatorPk) && state.ipa, (ipa) =>
-                updateRotator({ variables: { pk: rotatorPk!, angle: parseNumber(ipa.degrees) } }),
-              ),
-              when(isNotNullish(instrument?.pk) && state.iaa, (iaa) =>
-                updateInstrument({ variables: { pk: instrument!.pk, iaa: parseNumber(iaa.degrees) } }),
-              ),
-            ])
-          }
-        />
+        <Button loading={loading} icon={<Check />} label="Accept" size="small" onClick={accept} />
       </div>
     </>
   );

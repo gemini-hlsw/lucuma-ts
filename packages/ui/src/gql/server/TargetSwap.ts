@@ -2,6 +2,7 @@ import { useMutation } from '@apollo/client/react';
 import type { Dispatch } from 'react';
 
 import { graphql } from './gen';
+import { onSuccess } from './OperationOutcome';
 
 export const SWAP_TARGET_MUTATION = graphql(`
   mutation SwapTarget($swapConfig: SwapConfigInput!) {
@@ -20,12 +21,12 @@ export const RESTORE_TARGET_MUTATION = graphql(`
 
 export function useSwapTarget(setStale: Dispatch<boolean>) {
   return useMutation(SWAP_TARGET_MUTATION, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }
 
 export function useRestoreTarget(setStale: Dispatch<boolean>) {
   return useMutation(RESTORE_TARGET_MUTATION, {
-    onCompleted: () => setStale(true),
+    onCompleted: onSuccess(() => setStale(true)),
   });
 }

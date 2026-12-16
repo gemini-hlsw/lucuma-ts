@@ -19,3 +19,12 @@ export const operationOutcome: OperationOutcome = {
   result: 'SUCCESS',
   msg: null,
 };
+
+/**
+ * A generic failed OperationOutcome object for use in tests
+ */
+export const failedOperationOutcome: OperationOutcome = {
+  __typename: 'OperationOutcome',
+  result: 'FAILURE',
+  msg: 'Command rejected',
+};
