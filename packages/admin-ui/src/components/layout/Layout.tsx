@@ -22,6 +22,7 @@ import { NavLink, Outlet } from 'react-router';
 import { useTheme } from '@/app/useTheme';
 import { CURRENT_ENV } from '@/auth/environments';
 import * as sso from '@/auth/ssoClient';
+import { RefreshButton } from '@/components/layout/RefreshButton';
 import { VersionCheck } from '@/components/VersionCheck';
 
 /** The build version in Explore's `DATE-COMMIT-ENV` form (sc-9615): the
@@ -156,6 +157,7 @@ export default function Layout(): JSX.Element {
               </span>
             )}
           </span>
+          {isLoggedIn && <RefreshButton />}
           {isLoggedIn && (
             <button
               type="button"
