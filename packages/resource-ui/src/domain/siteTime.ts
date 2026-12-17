@@ -1,3 +1,5 @@
+import { observingNightAt } from '@gemini-hlsw/lucuma-core';
+
 import { localDateTimeToUtc, SITE_TIME_ZONES as ZONES, zoneFormatters } from './localTime';
 import { addDays } from './semester';
 import type { Interval, Site } from './types';
@@ -20,21 +22,9 @@ export const observingNightInterval = (site: Site, isoDate: string): Interval =>
   end: localDateTimeToUtc(isoDate, 14, 0, SITE_TIME_ZONES[site]),
 });
 
-const nightParts = zoneFormatters('en-CA', {
-  hour12: false,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-});
-
-/** The site-local date at that instant, advanced one day at or after 14:00 local. */
-export const observingNightOf = (site: Site, epochMillis: number): string => {
-  const parts = nightParts(SITE_TIME_ZONES[site]).formatToParts(new Date(epochMillis));
-  const field = (type: string): string => parts.find((part) => part.type === type)?.value ?? '';
-  const localDate = `${field('year')}-${field('month')}-${field('day')}`;
-  return Number(field('hour')) % 24 >= 14 ? addDays(localDate, 1) : localDate;
-};
+/** The observing night at `site` at that instant: the site-local date, advanced one day at or after 14:00 local. */
+export const observingNightOf = (site: Site, epochMillis: number): string =>
+  observingNightAt(site, new Date(epochMillis));
 
 /** The end of the observing night in progress - the next 14:00 site-local, strictly after `epochMillis`. */
 export const nextNightBoundary = (site: Site, epochMillis: number): number =>

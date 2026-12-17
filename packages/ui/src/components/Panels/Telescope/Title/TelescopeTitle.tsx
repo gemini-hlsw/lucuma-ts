@@ -1,9 +1,10 @@
 import { useImportObservation } from '@Contexts/Variables/Modals/OdbImport/useImportObservation';
 import { isNullish, List, useToastApi } from '@gemini-hlsw/lucuma-common-ui';
-import { dateToLocalObservingNight } from '@gemini-hlsw/lucuma-core';
+import { observingNightAt } from '@gemini-hlsw/lucuma-core';
 import { useConfiguration } from '@gql/configs/Configuration';
 import { useObservationById } from '@gql/odb/Observation';
 import { useRefreshEphemerisFiles } from '@gql/server/Ephemeris';
+import { useServerConfigValue } from '@gql/server/ServerConfiguration';
 import { Title, TitleDropdown } from '@Shared/Title/Title';
 import { Button } from 'primereact/button';
 import { Divider } from 'primereact/divider';
@@ -18,6 +19,7 @@ interface ParamsInterface {
 }
 
 export function TelescopeTitle({ prevPanel, nextPanel }: ParamsInterface) {
+  const { site } = useServerConfigValue();
   const canEdit = useCanEdit();
   const setOdbVisible = useSetOdbVisible();
   const setCatalogVisible = useSetCatalogVisible();
@@ -54,7 +56,7 @@ export function TelescopeTitle({ prevPanel, nextPanel }: ParamsInterface) {
   }
 
   async function refreshEphemerides() {
-    const observingNight = dateToLocalObservingNight(new Date());
+    const observingNight = observingNightAt(site, new Date());
 
     const { data } = await refreshEphemerisFiles({ variables: { observingNight } });
     if (data?.refreshEphemerisFiles.result === 'SUCCESS') {

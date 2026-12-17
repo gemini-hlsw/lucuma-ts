@@ -15,10 +15,11 @@
  */
 import { skipToken, useQuery } from '@apollo/client/react';
 import { isNotNullish, parseNumber } from '@gemini-hlsw/lucuma-common-ui';
-import { dateToLocalObservingNight } from '@gemini-hlsw/lucuma-core';
+import { angularSeparation } from '@gemini-hlsw/lucuma-core';
 import { useMemo } from 'react';
 
-import { searchRadiusArcsec, separationArcsec } from '@/lib/geminiArchive';
+import { searchRadiusArcsec } from '@/lib/geminiArchive';
+import { currentObservingNight } from '@/lib/semester';
 
 import type { DocumentType } from './gen';
 import { graphql } from './gen';
@@ -169,12 +170,13 @@ export function useConflictCandidates(sources: readonly { readonly modeType: str
   // not refetch. Deduping a handful of modes each render is cheaper than the
   // machinery needed to avoid it.
   const modeTypes = Array.from(new Set(sources.flatMap((s) => similarModeTypes(s.modeType)))).sort();
+  const today = currentObservingNight();
   const { data, loading, error } = useQuery(
     CONFLICTS_QUERY,
     modeTypes.length === 0
       ? skipToken
       : {
-          variables: { modeTypes: [...modeTypes], today: dateToLocalObservingNight(new Date()) },
+          variables: { modeTypes: [...modeTypes], today },
           fetchPolicy: 'network-only',
         },
   );
@@ -318,7 +320,10 @@ export function matchConflicts(
     for (const c of candidates) {
       if (c.programId === s.programId || c.requestId === s.id) continue;
       if (c.raDeg === null || c.decDeg === null || c.modeType === null || !similar.has(c.modeType)) continue;
-      const sep = separationArcsec(s.raDeg, s.decDeg, c.raDeg, c.decDeg);
+      // The separation is never less than the Dec offset. This cheap check skips most
+      // pairs before the far slower angularSeparation call.
+      if (Math.abs(c.decDeg - s.decDeg) * 3600 > radius) continue;
+      const sep = angularSeparation(s.raDeg, s.decDeg, c.raDeg, c.decDeg);
       if (sep <= radius)
         rows.push({ ...c, key: `${s.id}:${c.programId}:${c.detailLabel}`, sourceId: s.id, sepArcsec: sep });
     }

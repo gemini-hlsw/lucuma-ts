@@ -1,5 +1,5 @@
 import { Search, when } from '@gemini-hlsw/lucuma-common-ui';
-import { dateToLocalObservingNight } from '@gemini-hlsw/lucuma-core';
+import { observingNightAt } from '@gemini-hlsw/lucuma-core';
 import { useConfiguration } from '@gql/configs/Configuration';
 import { useObservationsByState } from '@gql/odb/Observation';
 import { useServerConfigValue } from '@gql/server/ServerConfiguration';
@@ -85,7 +85,7 @@ const observationTableColsAtom = atomWithStorage('observationTableColumns', defa
 
 export function ObservationTable({ selectedObservation, setSelectedObservation, onImport, loading }: ParamsInterface) {
   const { site } = useServerConfigValue();
-  const observingNight = dateToLocalObservingNight(new Date());
+  const observingNight = observingNightAt(site, new Date());
 
   const [columns, setColumns] = useAtom(observationTableColsAtom);
   const visibleColumns = columns.filter((c) => c.visible);

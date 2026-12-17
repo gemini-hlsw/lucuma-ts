@@ -197,7 +197,7 @@ describe(telluricGroupHours, () => {
 });
 
 describe(formatConditions, () => {
-  it('renders each condition from its preset map', () => {
+  it('renders each condition from its preset', () => {
     expect(
       formatConditions({
         imageQuality: 'POINT_EIGHT',
@@ -263,8 +263,7 @@ describe('coordinate formatting', () => {
   });
 
   it('rounds rather than truncates', () => {
-    // Cutting the formatted string instead would bias every value low: these
-    // four each sit above the halfway mark and would lose that digit.
+    // These four each sit above the halfway mark, so truncation would lose that digit
     expect(formatDec(dms2deg('+17:33:56.39'))).toBe('+17:33:56.4');
     expect(formatDec(dms2deg('-17:33:56.39'))).toBe('-17:33:56.4');
     expect(formatRa(hms2deg('03:47:31.866'))).toBe('03:47:31.87');
@@ -272,17 +271,13 @@ describe('coordinate formatting', () => {
   });
 
   it('carries a rounded second into the minutes rather than showing 60', () => {
-    // The reason the first attempt truncated: rounding the seconds field in
-    // isolation would produce the invalid "+20:55:60.0". Rounding in degrees
-    // and reformatting carries properly.
+    // Rounding the seconds field alone would give the invalid "+20:55:60.0"
     expect(formatDec(dms2deg('+20:55:59.999000'))).toBe('+20:56:00.0');
     expect(formatRa(hms2deg('01:01:59.999'))).toBe('01:02:00.00');
   });
 
   it('wraps a rounded RA at 24h, and rounds a Dec up to the pole itself', () => {
     expect(formatRa(hms2deg('23:59:59.999999'))).toBe('00:00:00.00');
-    // Reaching +90 is this function's own rounding, not a carry inside
-    // `deg2dms` — that reflects past the pole rather than carrying.
     expect(formatDec(dms2deg('+89:59:59.999'))).toBe('+90:00:00.0');
     expect(formatDec(dms2deg('-89:59:59.999'))).toBe('-90:00:00.0');
   });

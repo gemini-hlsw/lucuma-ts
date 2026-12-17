@@ -1,6 +1,13 @@
 /** Selections and mapping helpers shared by more than one view. */
-import { isNotNullish, parseNumber } from '@gemini-hlsw/lucuma-common-ui';
-import { deg2dms, deg2hms } from '@gemini-hlsw/lucuma-core';
+import { isNotNullish, isNullish, parseNumber, when } from '@gemini-hlsw/lucuma-common-ui';
+import {
+  cloudExtinctionPercentile,
+  formatDec as formatDecDecimals,
+  formatRa as formatRaDecimals,
+  imageQualityArcseconds,
+  skyBackgroundPercentile,
+  waterVaporPercentile,
+} from '@gemini-hlsw/lucuma-core';
 
 import { type Instrument, INSTRUMENT_LABEL, type ObservationRow, type TimingWindowRow } from '../types';
 import { graphql } from './gen';
@@ -21,49 +28,11 @@ export function normalizeInstrument(name: string): string {
   return INSTRUMENT_LABEL[name as Instrument] ?? name;
 }
 
-/** ImageQuality.Preset has no fixed percentile in the model (lucuma-core
- *  computes it dynamically from wavelength + airmass) — show its arcsecond
- *  bound instead of fabricating one. Source: lucuma-core ImageQuality.scala. */
-const IMAGE_QUALITY_ARCSEC: Record<ImageQualityPreset, string> = {
-  POINT_THREE: '0.3',
-  POINT_FOUR: '0.4',
-  POINT_SIX: '0.6',
-  POINT_EIGHT: '0.8',
-  ONE_POINT_ZERO: '1.0',
-  ONE_POINT_TWO: '1.2',
-  ONE_POINT_FIVE: '1.5',
-  TWO_POINT_ZERO: '2.0',
-};
-
-/** CloudExtinction.Preset's fixed percentile (lucuma-core CloudExtinction.scala). */
-const CLOUD_EXTINCTION_PERCENT: Record<CloudExtinctionPreset, string> = {
-  ZERO: '50',
-  POINT_ONE: '55',
-  POINT_THREE: '70',
-  POINT_FIVE: '75',
-  ONE_POINT_ZERO: '80',
-  TWO_POINT_ZERO: '95',
-  THREE_POINT_ZERO: '100',
-};
-
-/** SkyBackground's fixed percentile (lucuma-core SkyBackground.scala). */
-const SKY_BACKGROUND_PERCENT: Record<SkyBackground, string> = {
-  DARKEST: '20',
-  DARK: '50',
-  GRAY: '80',
-  BRIGHT: '100',
-};
-
-/** WaterVapor's fixed percentile (lucuma-core WaterVapor.scala). */
-const WATER_VAPOR_PERCENT: Record<WaterVapor, string> = {
-  VERY_DRY: '20',
-  DRY: '50',
-  MEDIAN: '80',
-  WET: '100',
-};
-
-function lookup<K extends string>(map: Record<K, string>, preset: K | null | undefined): string {
-  return preset ? map[preset] : '—';
+/** A preset's number as text with `digits` decimals, or "—" when the preset is
+ *  missing or unknown. */
+function presetText(preset: string | null, value: (preset: string) => number | undefined, digits = 0): string {
+  const n = when(preset, value);
+  return isNullish(n) ? '—' : n.toFixed(digits);
 }
 
 export interface RawConditions {
@@ -77,7 +46,13 @@ export interface RawConditions {
  *  form reviewers read in the observation tables. */
 export function formatConditions(cond: RawConditions | null | undefined): string {
   if (!cond) return '—';
-  return `IQ<${lookup(IMAGE_QUALITY_ARCSEC, cond.imageQuality)}″ / CC${lookup(CLOUD_EXTINCTION_PERCENT, cond.cloudExtinction)} / SB${lookup(SKY_BACKGROUND_PERCENT, cond.skyBackground)} / WV${lookup(WATER_VAPOR_PERCENT, cond.waterVapor)}`;
+  // An image quality preset has no fixed percentile (lucuma-core computes one from
+  // the wavelength and the airmass), so it shows its upper limit in arcseconds.
+  const iq = presetText(cond.imageQuality, imageQualityArcseconds, 1);
+  const cc = presetText(cond.cloudExtinction, cloudExtinctionPercentile);
+  const sb = presetText(cond.skyBackground, skyBackgroundPercentile);
+  const wv = presetText(cond.waterVapor, waterVaporPercentile);
+  return `IQ<${iq}″ / CC${cc} / SB${sb} / WV${wv}`;
 }
 
 /** ObservingModeType → its display parts: the instrument label and a short
@@ -257,68 +232,17 @@ export function joinTargetNames(names: readonly (string | undefined)[]): string 
   return named.length > 0 ? named.join(', ') : '—';
 }
 
-/** The coordinate precisions the story names (sc-10159 item 7): RA as
- *  HH:MM:SS.ss, Dec as DD:MM:SS.s. */
-const RA_DECIMALS = 2;
-const DEC_DECIMALS = 1;
-
-/** Round `degrees` to `1 / step` of the unit `format` prints, format it, and
- *  cut the result back to `decimals` places.
- *
- *  The three steps belong together: the cut is only lossless because the
- *  rounding just put zeros in the digits it removes, so neither half is safe
- *  to call alone. The two precisions nest — a hundredth of a second of time is
- *  an exact multiple of the millisecond `deg2hms` rounds to, and a tenth of an
- *  arcsecond of the 10 mas `deg2dms` rounds to — so formatting cannot shift a
- *  value the rounding here already settled.
- *
- *  `deg2hms`/`deg2dms` wrap lucuma-core's `truncatedRA`/`truncatedDec`, which
- *  round (despite the name) to a millisecond of time and 10 mas — three and
- *  two decimals, the precision Explore's observation table shows. They are the
- *  only sexagesimal formatters lucuma-core exports to JS and neither takes a
- *  precision, so the one coarser step this story asks for is taken here. Both
- *  emit their decimals for whole values too ("02:00:00.000", "+30:00:00.00"),
- *  so the no-fraction branch is a guard, not a reachable path. */
-function roundAndFormat(degrees: number, step: number, decimals: number, format: (degrees: number) => string): string {
-  const angle = format(Math.round(degrees * step) / step);
-  const dot = angle.indexOf('.');
-  return dot === -1 ? angle : angle.slice(0, dot + 1 + decimals);
-}
-
-/** Right ascension in degrees as "HH:MM:SS.ss" (sc-10159 item 7).
- *
- *  Rounds to the nearest hundredth of a second of time. The ODB's own
- *  sexagesimal strings carry six decimals, far finer than a review needs, but
- *  they are not what gets rounded: rounding a seconds field in isolation
- *  cannot carry, so 23:59:59.9999 would reach the invalid "23:59:60.00".
- *  Rounding in degrees and reformatting lets the carry run through minutes and
- *  the 24h wrap on its own, giving "00:00:00.00". */
+/** Right ascension in degrees as "HH:MM:SS.ss" (sc-10159 item 7). It rounds
+ *  with a carry through the minutes and the 24h wrap. */
 export function formatRa(degrees: number): string {
-  // 240 = degrees to seconds of time; the 100 takes it to hundredths.
-  return roundAndFormat(degrees, 240 * 100, RA_DECIMALS, deg2hms);
+  return formatRaDecimals(degrees, 2);
 }
 
-/** Declination in degrees as "DD:MM:SS.s" (sc-10159 item 7).
- *
- *  Rounds to the nearest tenth of an arcsecond before formatting, so a rounded
- *  second carries into the minutes: +20:55:59.999 becomes +20:56:00.0. The
- *  carry happens in degrees — `deg2dms` itself reflects rather than carries
- *  past the pole, giving +89:59:59.96 for both 89.99999 and 90.00001.
- *
- *  Rounding the magnitude keeps a southern declination rounding away from zero
- *  exactly as a northern one does.
- *
- *  `toAngle` is deliberately not used here: it is unsigned, so a declination of
- *  -07:57:07.4 would render as 352:02:52.6.
- *
- *  A declination less than 0.05" south of the equator rounds to zero and
- *  renders "+00:00:00.0" — the rounded value is zero, which carries no sign.
- *  lucuma-core's `truncatedDec` normalises the same way at its own precision. */
+/** Declination in degrees as "DD:MM:SS.s" (sc-10159 item 7). It rounds the
+ *  magnitude, so south rounds away from zero as north does, with a carry up to
+ *  the pole. A value that rounds to zero shows "+". */
 export function formatDec(degrees: number): string {
-  // Round the magnitude and restore the sign, so south rounds away from zero
-  // as north does. 3600 = degrees to arcseconds; the 10 takes it to tenths.
-  const sign = degrees < 0 ? -1 : 1;
-  return roundAndFormat(Math.abs(degrees), 3600 * 10, DEC_DECIMALS, (d) => deg2dms(sign * d));
+  return formatDecDecimals(degrees, 1);
 }
 
 /** Render an ODB Timestamp to minute precision in UTC, e.g.

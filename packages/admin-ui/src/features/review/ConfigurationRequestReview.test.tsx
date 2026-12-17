@@ -1,10 +1,10 @@
-import { dateToLocalObservingNight } from '@gemini-hlsw/lucuma-core';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { CONFLICTS_QUERY, similarModeTypes } from '@/gql/odb/conflicts';
 import type { ChangeRequest } from '@/gql/types';
+import { currentObservingNight } from '@/lib/semester';
 import { type MockedResponseOf, renderWithContext } from '@/test/render';
 
 import { ConfigurationRequestReview } from './ConfigurationRequestReview';
@@ -41,7 +41,7 @@ const emptyConflicts = (): MockedResponseOf<typeof CONFLICTS_QUERY> => ({
     query: CONFLICTS_QUERY,
     variables: {
       modeTypes: [...similarModeTypes('GMOS_NORTH_LONG_SLIT')].sort(),
-      today: dateToLocalObservingNight(new Date()),
+      today: currentObservingNight(),
     },
   },
   maxUsageCount: Infinity,
