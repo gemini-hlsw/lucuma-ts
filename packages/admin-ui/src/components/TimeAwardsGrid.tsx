@@ -91,14 +91,14 @@ export function TimeAwardsGrid({ allocations, onChange }: TimeAwardsGridProps): 
                   <NumberInput
                     value={hoursFor(category, b)}
                     min={0}
-                    minFractionDigits={1}
-                    maxFractionDigits={1}
+                    minFractionDigits={2}
+                    maxFractionDigits={2}
                     onValueChange={(e) => setHours(category, b, e.value ?? 0)}
                     inputClassName="awards-cell-input"
                   />
                 </td>
               ))}
-              <td className="awards-total">{rowTotal.toFixed(1)}</td>
+              <td className="awards-total">{rowTotal.toFixed(2)}</td>
             </tr>
           );
         })}
@@ -146,10 +146,10 @@ export function TimeAwardsGrid({ allocations, onChange }: TimeAwardsGridProps): 
           </td>
           {BANDS.map((b) => (
             <td key={b} className="awards-total">
-              {bandTotal(b).toFixed(1)}
+              {bandTotal(b).toFixed(2)}
             </td>
           ))}
-          <td className="awards-total">{grandTotal.toFixed(1)}</td>
+          <td className="awards-total">{grandTotal.toFixed(2)}</td>
         </tr>
       </tfoot>
     </table>

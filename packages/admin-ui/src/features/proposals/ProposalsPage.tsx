@@ -14,6 +14,7 @@ import { useReloadProgramConfigurationRequests, useResolveProposalRequests } fro
 import type { ProgramPropertiesInput } from '@/gql/odb/gen/graphql';
 import { allocationsInput, useAssignContactScientists, useSetAllocations, useUpdateProgram } from '@/gql/odb/programs';
 import { mapProposals, useProposals, useSetProposalStatus } from '@/gql/odb/proposals';
+import { roundHours } from '@/gql/odb/shared';
 import { mapRosterUsers, useUsers } from '@/gql/sso/roster';
 import {
   type Allocation,
@@ -72,22 +73,19 @@ interface Step {
   readonly run: () => Promise<unknown>;
 }
 
-/** Hours asked for: the sum of the observations' times. */
-function requestedHours(p: Proposal): number {
-  return p.observations.reduce((s, o) => s + o.hours, 0);
-}
-
-/** The requested time in the one cell its type awards, rounded to the grid's
- *  tenths so a floating-point sum is not sent with a tail the grid hides. */
+/** The program's time in the one cell its type awards, rounded to the grid's
+ *  hundredths so a value is not sent with a tail the grid hides. Without an
+ *  estimate the grid is left to the reviewer. */
 function defaultAllocations(p: Proposal): Allocation[] {
-  const hours = Math.round(requestedHours(p) * 10) / 10;
+  if (p.programHours === null) return [];
+  const hours = roundHours(p.programHours);
   if (p.type === 'DIRECTORS_TIME') return [{ category: 'DD', scienceBand: 'BAND1', hours }];
   if (p.piPartner) return [{ category: p.piPartner, scienceBand: 'BAND4', hours }];
   return [];
 }
 
 /** The award a proposal starts from until the reviewer edits it: the call's
- *  active period (sc-11159) and the requested time in one cell (sc-11161) —
+ *  active period (sc-11159) and the program's time in one cell (sc-11161) —
  *  Director's Time in Band 1, Poor Weather under the PI's partner in Band 4.
  *  A Poor Weather PI without a partner leaves the grid for the reviewer. */
 function defaultAward(p: Proposal): AwardDraft {
@@ -318,7 +316,7 @@ export default function ProposalsPage(): JSX.Element {
         when(decision === 'ACCEPT', () => (
           <AwardForm
             key={p.id}
-            requested={requestedHours(p)}
+            requested={p.programHours}
             award={awards.get(p.id) ?? defaultAward(p)}
             onChange={(award) => setAwards((prev) => new Map(prev).set(p.id, award))}
           />
@@ -340,7 +338,7 @@ function AwardForm({
   award,
   onChange,
 }: {
-  readonly requested: number;
+  readonly requested: number | null;
   readonly award: AwardDraft;
   readonly onChange: (award: AwardDraft) => void;
 }): JSX.Element {
@@ -370,7 +368,8 @@ function AwardForm({
     <section className="decision-panel">
       <h3 className="review-obs-title">Time Awards</h3>
       <p className="decision-hint">
-        {requested.toFixed(1)} hours requested · {awarded.toFixed(1)} awarded — enter each partner’s award by band.
+        {requested === null ? '—' : roundHours(requested).toFixed(2)} hours requested · {awarded.toFixed(2)} awarded —
+        enter each partner’s award by band.
       </p>
       <TimeAwardsGrid allocations={award.allocations} onChange={(a) => update({ allocations: a })} />
 
