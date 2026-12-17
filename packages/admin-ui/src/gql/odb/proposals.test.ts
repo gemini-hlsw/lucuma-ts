@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { observationItem } from '@/test/factories';
+import { observationItem, timeEstimateRange } from '@/test/factories';
 
 import type { GroupElementItemFragment, ProposalItemFragment } from './gen/graphql';
 import { mapProposals, semesterOfReference } from './proposals';
@@ -32,6 +32,7 @@ function specialProgram(overrides: Partial<ProposalItemFragment>): ProposalItemF
       },
       gemini: { __typename: 'DirectorsTime', scienceSubtype: 'DIRECTORS_TIME' },
     },
+    timeEstimateRange: null,
     observations: { __typename: 'ObservationSelectResult', matches: [] },
     allGroupElements: [],
     ...overrides,
@@ -117,13 +118,7 @@ describe(mapProposals, () => {
         id: 'g-tel',
         system: true,
         calibrationRoles: ['TELLURIC'],
-        timeEstimateRange: {
-          __typename: 'CalculatedCategorizedTimeRange',
-          value: {
-            __typename: 'CategorizedTimeRange',
-            maximum: { __typename: 'CategorizedTime', program: { __typename: 'TimeSpan', hours: 0.53 } },
-          },
-        },
+        timeEstimateRange: timeEstimateRange(0.53),
       },
     };
     // The science observation's own digest is 0.27h, but it sits in a telluric
@@ -135,7 +130,32 @@ describe(mapProposals, () => {
         allGroupElements: [telluricGroup],
       }),
     ]);
-    expect(p?.observations[0]).toMatchObject({ id: 'o-sci', hours: 0.5 });
+    expect(p?.observations[0]).toMatchObject({ id: 'o-sci', hours: 0.53 });
+  });
+
+  it("takes the program's time from its estimate, not the observations' sum (sc-11161)", () => {
+    // Two 0.62h observations in an OR group: the program needs one, 0.62h.
+    const [p] = mapProposals([
+      specialProgram({
+        timeEstimateRange: timeEstimateRange(0.6166),
+        observations: {
+          __typename: 'ObservationSelectResult',
+          matches: [observationItem('o-1', 'M31', 0.6166), observationItem('o-2', 'M31', 0.6166)],
+        },
+      }),
+    ]);
+    expect(p?.programHours).toBe(0.6166);
+    expect(p?.observations.map((o) => o.hours)).toEqual([0.62, 0.62]);
+  });
+
+  it('has no program time while the ODB cannot calculate one', () => {
+    expect(mapProposals([specialProgram({ timeEstimateRange: null })])[0]?.programHours).toBeNull();
+  });
+
+  it.each(['PENDING', 'CALCULATING', 'RETRY'] as const)('has no program time while its estimate is %s', (state) => {
+    expect(
+      mapProposals([specialProgram({ timeEstimateRange: timeEstimateRange(1.5, state) })])[0]?.programHours,
+    ).toBeNull();
   });
 });
 
