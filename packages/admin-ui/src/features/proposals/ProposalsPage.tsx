@@ -84,15 +84,18 @@ function defaultAllocations(p: Proposal): Allocation[] {
 }
 
 /** The award a proposal starts from until the reviewer edits it: the call's
- *  active period (sc-11159) and the program's time in one cell (sc-11161) —
- *  Director's Time in Band 1, Poor Weather under the PI's partner in Band 4.
- *  A Poor Weather PI without a partner leaves the grid for the reviewer. */
+ *  active period (sc-11159), the program's time in one cell (sc-11161) —
+ *  Director's Time in Band 1, Poor Weather under the PI's partner in Band 4 —
+ *  and the proprietary period the program already holds (sc-11854): its call's,
+ *  which is the type's standard one (Director's Time 6 months, Poor Weather 12)
+ *  unless staff changed the call or the program. A Poor Weather PI without a
+ *  partner leaves the grid for the reviewer. */
 function defaultAward(p: Proposal): AwardDraft {
   return {
     allocations: defaultAllocations(p),
     activeStart: p.activePeriod?.start ?? '',
     activeEnd: p.activePeriod?.end ?? '',
-    proprietaryMonths: 12,
+    proprietaryMonths: p.proprietaryMonths,
     contactScientists: [],
   };
 }

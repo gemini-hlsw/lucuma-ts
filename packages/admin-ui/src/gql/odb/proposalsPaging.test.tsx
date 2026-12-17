@@ -16,6 +16,7 @@ const dd = (id: string): ProposalItemFragment => ({
   name: null,
   description: null,
   proposalStatus: 'SUBMITTED',
+  goa: { __typename: 'GoaProperties', proprietaryMonths: 6 },
   pi: null,
   proposal: {
     __typename: 'Proposal',

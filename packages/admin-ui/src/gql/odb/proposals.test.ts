@@ -12,6 +12,7 @@ function specialProgram(overrides: Partial<ProposalItemFragment>): ProposalItemF
     name: 'F2 telluric test',
     description: 'This is for testing F2 telluric generation.',
     proposalStatus: 'SUBMITTED',
+    goa: { __typename: 'GoaProperties', proprietaryMonths: 6 },
     pi: {
       __typename: 'ProgramUser',
       id: 'm-pi',
@@ -150,6 +151,11 @@ describe(mapProposals, () => {
 
   it('has no program time while the ODB cannot calculate one', () => {
     expect(mapProposals([specialProgram({ timeEstimateRange: null })])[0]?.programHours).toBeNull();
+  });
+
+  it('carries the proprietary period the program holds', () => {
+    const goa = { __typename: 'GoaProperties' as const, proprietaryMonths: 9 };
+    expect(mapProposals([specialProgram({ goa })])[0]?.proprietaryMonths).toBe(9);
   });
 
   it.each(['PENDING', 'CALCULATING', 'RETRY'] as const)('has no program time while its estimate is %s', (state) => {

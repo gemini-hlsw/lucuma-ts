@@ -451,6 +451,9 @@ export interface Proposal {
   readonly piPartner: Partner | null;
   /** The program's time in hours (its estimate's maximum); null until the ODB can calculate it. */
   readonly programHours: number | null;
+  /** Months the data stay proprietary, as the program holds them: its call's
+   *  period when the call was assigned, or what staff have since set. */
+  readonly proprietaryMonths: number;
   readonly observations: readonly ObservationRow[];
 }
 

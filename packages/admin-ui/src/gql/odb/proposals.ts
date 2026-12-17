@@ -19,6 +19,11 @@ export const PROPOSAL_ITEM_FRAGMENT = graphql(`
     name
     description
     proposalStatus
+    # The ODB copies the call's proprietary period onto the program, its type's
+    # standard value unless staff changed the call (sc-3387); the award's default.
+    goa {
+      proprietaryMonths
+    }
     pi {
       id
       user {
@@ -156,6 +161,7 @@ export function mapProposals(programs: readonly ProposalItemFragment[]): Proposa
         ({ maximum }) => parseNumber(maximum.program.hours) ?? null,
         () => null,
       ),
+      proprietaryMonths: p.goa.proprietaryMonths,
       observations: p.observations.matches.filter(isScienceObservation).map((o) => mapObservationRow(o, groupHours)),
     });
   }

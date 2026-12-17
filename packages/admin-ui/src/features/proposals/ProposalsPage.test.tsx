@@ -49,6 +49,7 @@ const program = (id: string, reference: string, status: Status): ProposalItemFra
   name: 'A snap of a supernova',
   description: 'Time-critical imaging of a new SN.',
   proposalStatus: status,
+  goa: { __typename: 'GoaProperties' as const, proprietaryMonths: 6 },
   pi: {
     __typename: 'ProgramUser' as const,
     id: 'm-1',
@@ -149,8 +150,9 @@ const programUpdated = () => ({
   },
 });
 
+/** The default program holds a 6-month proprietary period, which Accept keeps (sc-11854). */
 const updateProgramMock = (): MockedResponseOf<typeof UPDATE_PROGRAM_MUTATION> => ({
-  request: { query: UPDATE_PROGRAM_MUTATION, variables: { programId: 'p-1', set: { goa: { proprietaryMonths: 12 } } } },
+  request: { query: UPDATE_PROGRAM_MUTATION, variables: { programId: 'p-1', set: { goa: { proprietaryMonths: 6 } } } },
   result: programUpdated(),
 });
 
@@ -857,7 +859,7 @@ describe(ProposalsPage, () => {
     });
   });
 
-  describe('the default award — sc-11159, sc-11161', () => {
+  describe('the default award — sc-11159, sc-11161, sc-11854', () => {
     /** A submitted proposal of `type` under a call active over 2027B whose
      *  program time is `hours`, with two observations of that time each, as in
      *  an OR group: a sum of them is never the default. */
@@ -865,10 +867,13 @@ describe(ProposalsPage, () => {
       type: 'DIRECTORS_TIME' | 'POOR_WEATHER',
       pi: ProposalItemFragment['pi'],
       hours: number | null = 1.5,
+      // The ODB gives the program its call's period: the type's standard one.
+      proprietaryMonths = type === 'DIRECTORS_TIME' ? 6 : 12,
     ) => {
       const base = program('p-1', 'G-2027B-0042', 'SUBMITTED');
       return proposalsMock('SUBMITTED', false, {
         ...base,
+        goa: { __typename: 'GoaProperties', proprietaryMonths },
         pi,
         proposal: {
           __typename: 'Proposal',
@@ -915,41 +920,60 @@ describe(ProposalsPage, () => {
       },
     });
 
-    const periodsMock = (activeStart: string): MockedResponseOf<typeof UPDATE_PROGRAM_MUTATION> => ({
+    const periodsMock = (
+      proprietaryMonths: number,
+      activeStart: string,
+    ): MockedResponseOf<typeof UPDATE_PROGRAM_MUTATION> => ({
       request: {
         query: UPDATE_PROGRAM_MUTATION,
-        variables: { programId: 'p-1', set: { goa: { proprietaryMonths: 12 }, activeStart, activeEnd: '2028-01-31' } },
+        variables: { programId: 'p-1', set: { goa: { proprietaryMonths }, activeStart, activeEnd: '2028-01-31' } },
       },
       result: programUpdated(),
     });
 
-    it("gives Director's Time the call's active period and the requested time in Band 1", async () => {
+    it("gives Director's Time the call's active period, the requested time in Band 1 and 6 proprietary months", async () => {
       const screen = await renderPageWith(
         proposal('DIRECTORS_TIME', pi({ __typename: 'HasGeminiPartner', geminiPartner: 'US' })),
         undefined,
         setStatusMock('ACCEPTED'),
         allocationsMock('DD', 'BAND1'),
-        periodsMock('2027-08-01'),
+        periodsMock(6, '2027-08-01'),
       );
       await expect.element(screen.getByRole('cell', { name: '1.50 h' }).first()).toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
       await expect.element(screen.getByPlaceholder('YYYY-MM-DD').first()).toHaveValue('2027-08-01');
       await expect.element(screen.getByPlaceholder('YYYY-MM-DD').last()).toHaveValue('2028-01-31');
       await expect.element(screen.getByRole('cell', { name: "DD Director's Time" })).toBeVisible();
+      await expect.element(screen.getByLabelText('Proprietary Period')).toHaveValue('6 months');
       await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
       await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
     });
 
-    it("gives Poor Weather the requested time in Band 4 under the PI's partner", async () => {
+    it('keeps a proprietary period staff set on the call or the program', async () => {
+      const screen = await renderPageWith(
+        proposal('DIRECTORS_TIME', pi({ __typename: 'HasGeminiPartner', geminiPartner: 'US' }), 1.5, 9),
+        undefined,
+        setStatusMock('ACCEPTED'),
+        allocationsMock('DD', 'BAND1'),
+        periodsMock(9, '2027-08-01'),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+      await expect.element(screen.getByLabelText('Proprietary Period')).toHaveValue('9 months');
+      await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+      await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
+    });
+
+    it("gives Poor Weather the requested time in Band 4 under the PI's partner and 12 proprietary months", async () => {
       const screen = await renderPageWith(
         proposal('POOR_WEATHER', pi({ __typename: 'HasGeminiPartner', geminiPartner: 'US' })),
         undefined,
         setStatusMock('ACCEPTED'),
         allocationsMock('US', 'BAND4'),
-        periodsMock('2027-08-01'),
+        periodsMock(12, '2027-08-01'),
       );
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
       await expect.element(screen.getByRole('cell', { name: 'US United States' })).toBeVisible();
+      await expect.element(screen.getByLabelText('Proprietary Period')).toHaveValue('12 months');
       await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
       await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
     });
@@ -959,7 +983,7 @@ describe(ProposalsPage, () => {
         proposal('POOR_WEATHER', pi({ __typename: 'HasNonPartner' })),
         undefined,
         setStatusMock('ACCEPTED'),
-        periodsMock('2027-08-01'),
+        periodsMock(12, '2027-08-01'),
       );
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
       await expect.element(screen.getByPlaceholder('YYYY-MM-DD').first()).toHaveValue('2027-08-01');
@@ -973,7 +997,7 @@ describe(ProposalsPage, () => {
         proposal('DIRECTORS_TIME', pi({ __typename: 'HasUnspecifiedPartner' }), null),
         undefined,
         setStatusMock('ACCEPTED'),
-        periodsMock('2027-08-01'),
+        periodsMock(6, '2027-08-01'),
       );
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
       await expect.element(screen.getByText(/^— hours requested/)).toBeVisible();
@@ -990,7 +1014,7 @@ describe(ProposalsPage, () => {
         undefined,
         setStatusMock('ACCEPTED'),
         allocationsMock('DD', 'BAND1', 1.29),
-        periodsMock('2027-08-01'),
+        periodsMock(6, '2027-08-01'),
       );
       await expect.element(screen.getByRole('cell', { name: '1.29 h' }).first()).toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
@@ -1006,7 +1030,7 @@ describe(ProposalsPage, () => {
         undefined,
         setStatusMock('ACCEPTED'),
         allocationsMock('DD', 'BAND1', 2),
-        periodsMock('2027-08-01'),
+        periodsMock(6, '2027-08-01'),
       );
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
       await userEvent.fill(screen.getByRole('spinbutton').first(), '2');
@@ -1021,7 +1045,7 @@ describe(ProposalsPage, () => {
         undefined,
         setStatusMock('ACCEPTED'),
         allocationsMock('DD', 'BAND1'),
-        periodsMock('2027-09-01'),
+        periodsMock(6, '2027-09-01'),
       );
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
       await userEvent.fill(screen.getByPlaceholder('YYYY-MM-DD').first(), '2027-09-01');
