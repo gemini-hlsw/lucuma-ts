@@ -1,9 +1,11 @@
 import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 
 import type {
+  CalculationState,
   ConfigurationRequestItemFragment,
   ConfigurationRequestStatus,
   ObservationItemFragment,
+  ProposalItemFragment,
 } from '@/gql/odb/gen/graphql';
 import { USERS_QUERY } from '@/gql/sso/roster';
 
@@ -29,6 +31,24 @@ export function executionDigest(hours: number | null): ObservationItemFragment['
             },
           },
   };
+}
+
+/** A program's or group's time estimate whose maximum is `hours` of program
+ *  time, settled unless `calculationState` says otherwise, or null (not calculable). */
+export function timeEstimateRange(
+  hours: number | null,
+  calculationState: CalculationState = 'READY',
+): ProposalItemFragment['timeEstimateRange'] {
+  return hours === null
+    ? null
+    : {
+        __typename: 'CalculatedCategorizedTimeRange',
+        calculationState,
+        value: {
+          __typename: 'CategorizedTimeRange',
+          maximum: { __typename: 'CategorizedTime', program: { __typename: 'TimeSpan', hours } },
+        },
+      };
 }
 
 /** A Flamingos-2 science observation of `targetName` costing `hours` of program time. */

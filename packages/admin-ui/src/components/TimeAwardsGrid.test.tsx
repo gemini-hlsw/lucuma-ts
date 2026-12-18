@@ -25,6 +25,21 @@ describe(TimeAwardsGrid, () => {
     await expect.element(screen.getByText('US United States')).toBeInTheDocument();
   });
 
+  it('totals the hours to the hundredth (sc-11161)', async () => {
+    const screen = await renderWithContext(
+      <Harness
+        initial={[
+          { category: 'US', scienceBand: 'BAND1', hours: 1.23 },
+          { category: 'CA', scienceBand: 'BAND1', hours: 0.01 },
+        ]}
+      />,
+    );
+    // Band 1's total and the grand total.
+    await expect.poll(() => screen.getByRole('cell', { name: '1.24', exact: true }).all().length).toBe(2);
+    // Canada's band-1 cell (named by its input) and its row total.
+    await expect.poll(() => screen.getByRole('cell', { name: '0.01', exact: true }).all().length).toBe(2);
+  });
+
   it('offers the non-partner categories and adds a Calibration row (sc-9670)', async () => {
     const screen = await renderWithContext(<Harness initial={[]} />);
     // Calibration is a time-accounting category, not an SSO partner — it must

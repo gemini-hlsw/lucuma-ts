@@ -23,6 +23,7 @@ const dd = (id: string): ProposalItemFragment => ({
     call: null,
     gemini: { __typename: 'DirectorsTime', scienceSubtype: 'DIRECTORS_TIME' },
   },
+  timeEstimateRange: null,
   observations: { __typename: 'ObservationSelectResult', matches: [] },
   allGroupElements: [],
 });

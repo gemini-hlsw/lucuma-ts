@@ -184,7 +184,7 @@ export function ReviewView<T extends ReviewItem>(props: ReviewViewProps<T>): JSX
               field="hours"
               header="Time"
               headerTooltip="Time requested for this observation."
-              body={(o: ObservationRow) => `${o.hours} h`}
+              body={(o: ObservationRow) => `${o.hours.toFixed(2)} h`}
               style={{ width: '5rem' }}
             />
             <Column

@@ -4,7 +4,7 @@
  * token can see.
  */
 import { useMutation, useQuery } from '@apollo/client/react';
-import { useAllPages, when } from '@gemini-hlsw/lucuma-common-ui';
+import { parseNumber, useAllPages, when } from '@gemini-hlsw/lucuma-common-ui';
 
 import type { Proposal, SpecialProposalType } from '../types';
 import { graphql } from './gen';
@@ -49,6 +49,20 @@ export const PROPOSAL_ITEM_FRAGMENT = graphql(`
       }
       gemini {
         scienceSubtype
+      }
+    }
+    # The program's time, which counts an OR group once where a sum of its
+    # observations counts each (sc-11161). The maximum is Explore's "Prog. Time".
+    # Only a READY estimate is used: the default is saved on accept, so a stale one
+    # would outlive the recalculation.
+    timeEstimateRange {
+      calculationState
+      value {
+        maximum {
+          program {
+            hours
+          }
+        }
       }
     }
     # A special proposal has a handful of observations, never near a page
@@ -135,6 +149,11 @@ export function mapProposals(programs: readonly ProposalItemFragment[]): Proposa
       piPartner: when(
         p.pi?.partnerLink.__typename === 'HasGeminiPartner' && p.pi.partnerLink,
         ({ geminiPartner }) => geminiPartner,
+        () => null,
+      ),
+      programHours: when(
+        p.timeEstimateRange?.calculationState === 'READY' && p.timeEstimateRange.value,
+        ({ maximum }) => parseNumber(maximum.program.hours) ?? null,
         () => null,
       ),
       observations: p.observations.matches.filter(isScienceObservation).map((o) => mapObservationRow(o, groupHours)),

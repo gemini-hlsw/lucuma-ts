@@ -14,6 +14,23 @@ import type {
   WaterVapor,
 } from './gen/graphql';
 
+/** Built once: constructing a formatter costs some forty times a format, and
+ *  this runs per observation row and per allocation. Common-ui's `round` builds
+ *  one per call, and throws on an `undefined` that slips past `parseNumber`. */
+const HUNDREDTHS_FORMAT = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: false,
+});
+
+/** Hours to the hundredth, the precision every time in Admin is shown and
+ *  edited at (sc-11161). Rounded in decimal, half up, as the grid formats them:
+ *  1.005 h (3618 s) is 1.01, where `Math.round(hours * 100)` gives 1.00 because
+ *  1.005 is a hair under in binary. */
+export function roundHours(hours: number): number {
+  return Number(HUNDREDTHS_FORMAT.format(hours));
+}
+
 /** ODB instrument enum (e.g. `GMOS_NORTH`) → the display label used across
  *  Programs/CfP/Proposals/Change Requests. Unknown values (a future enum
  *  addition) pass through unchanged rather than rendering blank. */
@@ -389,7 +406,7 @@ export function mapObservationRow(
     instrument,
     config: modeSuffix ? `${instrument}, ${modeSuffix}` : instrument,
     conditions: formatConditions(o.constraintSet),
-    hours: Math.round(hours * 10) / 10,
+    hours: roundHours(hours),
     windows: mapTimingWindows(o.schedulingConstraints.timingWindows),
   };
 }
