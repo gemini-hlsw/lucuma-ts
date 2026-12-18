@@ -27,7 +27,7 @@
     "tailwind-merge": "3.7.3"
   },
   "peerDependencies": {
-    "@apollo/client": "4.3.10",
+    "@apollo/client": "4.3.11",
     "@fortawesome/fontawesome-svg-core": "7.3.1",
     "@fortawesome/pro-regular-svg-icons": "7.3.1",
     "@fortawesome/react-fontawesome": "3.5.0",
@@ -36,12 +36,12 @@
     "react": "19.3.1"
   },
   "devDependencies": {
-    "@apollo/client": "4.3.10",
+    "@apollo/client": "4.3.11",
     "@eslint/js": "10.0.1",
     "@fortawesome/fontawesome-svg-core": "7.3.1",
     "@fortawesome/pro-regular-svg-icons": "7.3.1",
     "@fortawesome/react-fontawesome": "3.5.0",
-    "@graphql-typed-document-node/core": "3.2.0",
+    "@graphql-typed-document-node/core": "3.3.0",
     "@tsconfig/strictest": "2.0.9",
     "@tsconfig/vite-react": "8.1.2",
     "@types/react": "19.3.3",
