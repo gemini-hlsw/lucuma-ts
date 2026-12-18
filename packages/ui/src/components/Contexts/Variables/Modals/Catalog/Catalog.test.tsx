@@ -1,9 +1,9 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_ALTAIR_INSTRUMENT, UPDATE_ALTAIR_INSTRUMENT } from '@gql/configs/AltairInstrument';
 import { GET_CONFIGURATION, UPDATE_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_ENGINEERING_TARGETS } from '@gql/configs/EngineeringTarget';
 import { GET_ROTATOR } from '@gql/configs/Rotator';
 import { GET_TARGETS, REMOVE_AND_CREATE_BASE_TARGETS } from '@gql/configs/Target';
-import type { MockedResponseOf } from '@gql/util';
 import { page } from 'vitest/browser';
 
 import { catalogVisibleAtom } from '@/components/atoms/catalog';

@@ -1,8 +1,8 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_GUIDE_LOOP, UPDATE_GUIDE_LOOP } from '@gql/configs/GuideLoop';
 import type { Instrument, LightSinkVariant } from '@gql/server/gen/graphql';
 import { LIGHTPATH_CONFIG_MUTATION } from '@gql/server/Lightpath';
-import type { MockedResponseOf } from '@gql/util';
 import { userEvent } from 'vitest/browser';
 
 import { createConfiguration, createGuideLoop } from '@/test/create';

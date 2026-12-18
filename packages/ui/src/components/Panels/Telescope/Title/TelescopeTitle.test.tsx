@@ -1,10 +1,10 @@
 import { ToastOutlet } from '@gemini-hlsw/lucuma-common-ui';
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_GUIDE_LOOP } from '@gql/configs/GuideLoop';
 import { GET_ROTATOR } from '@gql/configs/Rotator';
 import { REFRESH_EPHEMERIS_FILES_MUTATION } from '@gql/server/Ephemeris';
 import type { Site } from '@gql/server/gen/graphql';
-import type { MockedResponseOf } from '@gql/util';
 import { page } from 'vitest/browser';
 
 import { createConfiguration, createGuideLoop, createRotator } from '@/test/create';

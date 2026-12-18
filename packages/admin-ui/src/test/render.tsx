@@ -1,18 +1,12 @@
 import { ApolloLink } from '@apollo/client';
 import { MockLink } from '@apollo/client/testing';
 import { Observable } from '@apollo/client/utilities';
-import { ToastOutlet } from '@gemini-hlsw/lucuma-common-ui';
+import { odbTokenAtom, ToastOutlet } from '@gemini-hlsw/lucuma-common-ui';
 import { AtomsAndApollo } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { PrimeReactProvider } from 'primereact/api';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { render } from 'vitest-browser-react';
-
-import { odbTokenAtom } from '@/components/atoms/auth';
-
-// The typed-mock helper is shared from common-ui; re-exported so tests can keep
-// importing it alongside renderWithContext from this module.
-export type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 
 /**
  * Render helper for Admin tests: common-ui's Jotai + Apollo core wrapped in the

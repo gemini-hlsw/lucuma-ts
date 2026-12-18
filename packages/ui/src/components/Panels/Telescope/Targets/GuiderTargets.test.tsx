@@ -1,4 +1,4 @@
-import { selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { type MockedResponseOf, selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_ALTAIR_INSTRUMENT, UPDATE_ALTAIR_INSTRUMENT } from '@gql/configs/AltairInstrument';
 import { CAL_PARAMS } from '@gql/configs/CalParams';
 import { GET_CONFIGURATION, UPDATE_CONFIGURATION } from '@gql/configs/Configuration';
@@ -7,7 +7,6 @@ import { GET_ROTATOR } from '@gql/configs/Rotator';
 import { GET_TARGETS } from '@gql/configs/Target';
 import { GET_INSTRUMENT_PORT } from '@gql/server/Instrument';
 import { NAVIGATE_STATE, NAVIGATE_STATE_SUBSCRIPTION } from '@gql/server/NavigateState';
-import type { MockedResponseOf } from '@gql/util';
 
 import {
   createAltairInstrument,

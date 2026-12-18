@@ -7,7 +7,7 @@ document.body.append(otherIframe);
 const LEAKED = fakeJwt(standardUser('staff'));
 otherIframe.contentWindow?.sessionStorage.setItem('lucuma-refresh-token', JSON.stringify(LEAKED));
 
-const { odbTokenAtom } = await import('@/components/atoms/auth');
+const { odbTokenAtom } = await import('@gemini-hlsw/lucuma-common-ui');
 
 describe('sessionStorage per test file', () => {
   it('should start a fresh store signed out although another file left a token in the shared sessionStorage', () => {

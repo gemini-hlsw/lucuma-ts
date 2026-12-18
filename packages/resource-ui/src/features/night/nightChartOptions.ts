@@ -1,7 +1,8 @@
 import type { Options, XAxisPlotLinesOptions } from 'highcharts';
 
+import { zoneFormatters } from '@/domain/localTime';
 import type { NightTimeline } from '@/domain/nightTimeline';
-import { displayTimeZone, HOUR_MS, type TimeDisplay, zoneFormatters } from '@/domain/siteTime';
+import { displayTimeZone, HOUR_MS, type TimeDisplay } from '@/domain/siteTime';
 import type { TimelineBlock } from '@/domain/timeline';
 import type { Site } from '@/domain/types';
 import {

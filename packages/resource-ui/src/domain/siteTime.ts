@@ -1,10 +1,8 @@
 import { observingNightAt } from '@gemini-hlsw/lucuma-core';
 
-import { localDateTimeToUtc, SITE_TIME_ZONES as ZONES, zoneFormatters } from './localTime';
+import { localDateTimeToUtc, SITE_TIME_ZONES as ZONES } from './localTime';
 import { addDays } from './semester';
 import type { Interval, Site } from './types';
-
-export { zoneFormatters };
 
 /** `satisfies` keeps it honest: a site added to the schema fails to compile until it has a zone. */
 export const SITE_TIME_ZONES = ZONES satisfies Record<Site, string>;

@@ -1,10 +1,10 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import {
   AG_ALL_PARK_MUTATION,
   AG_AO_FOLD_PARK_MUTATION,
   AG_PICKOFF_MIRROR_PARK_MUTATION,
   AG_SCIENCE_FOLD_PARK_MUTATION,
 } from '@gql/server/AgMechanism';
-import type { MockedResponseOf } from '@gql/util';
 import { userEvent } from 'vitest/browser';
 
 import { operationOutcome } from '@/test/helpers';

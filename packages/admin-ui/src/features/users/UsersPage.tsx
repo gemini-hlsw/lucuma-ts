@@ -10,12 +10,11 @@ import { DataSourceBadge } from '@/components/DataSourceBadge';
 import { SearchInput } from '@/components/SearchInput';
 import { Tile } from '@/components/Tile';
 import { friendlyError } from '@/gql/errors';
+import type { Partner, RoleType } from '@/gql/sso/gen/graphql';
 import {
   mapRosterUsers,
-  type Partner,
   PARTNER_NAME,
   PARTNERS,
-  type RoleType,
   type RosterUser,
   useAddRole,
   useDeleteRole,

@@ -1,8 +1,8 @@
+import { odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_TARGETS, UPDATE_TARGET } from '@gql/configs/Target';
-import type { MockedResponseOf } from '@gql/util';
 import { page, userEvent } from 'vitest/browser';
 
-import { odbTokenAtom } from '@/components/atoms/auth';
 import { targetEditAtom } from '@/components/atoms/target';
 import { createDeclination, createSidereal, createTarget } from '@/test/create';
 import { expiredJwt } from '@/test/helpers';

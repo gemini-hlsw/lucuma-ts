@@ -1,7 +1,7 @@
-import { fakeJwt, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { fakeJwt, type MockedResponseOf, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { describe, expect, it } from 'vitest';
 
-import { type MockedResponseOf, renderWithContext } from '@/test/render';
+import { renderWithContext } from '@/test/render';
 
 import {
   CHANGE_REQUESTS_QUERY,

@@ -1,12 +1,8 @@
-import { useToastApi } from '@gemini-hlsw/lucuma-common-ui';
+import { type StandardRole, useSetOdbToken, useToastApi } from '@gemini-hlsw/lucuma-common-ui';
 import * as sso from '@gemini-hlsw/lucuma-common-ui/sso';
 import { useServerConfigValue } from '@gql/server/ServerConfiguration';
 import { useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-
-import { useSetOdbToken } from '@/components/atoms/auth';
-
-import type { StandardRole } from './user';
 
 /**
  * Hook to get the SSO login page URL. SSO returns to the page that sent the user

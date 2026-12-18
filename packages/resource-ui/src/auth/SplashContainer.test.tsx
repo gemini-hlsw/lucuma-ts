@@ -1,7 +1,7 @@
+import { odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { fakeJwt } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { odbTokenAtom } from '@/components/atoms/auth';
 import { ToastOutlet } from '@/components/ui/ToastOutlet';
 import { toastNamed } from '@/test/helpers';
 import { renderWithContext } from '@/test/render';

@@ -1,4 +1,4 @@
-import { fakeJwt, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { fakeJwt, type MockedResponseOf, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -11,7 +11,7 @@ import {
 import { CONFLICTS_QUERY, similarModeTypes } from '@/gql/odb/conflicts';
 import type { ConfigurationRequestItemFragment } from '@/gql/odb/gen/graphql';
 import { currentObservingNight } from '@/lib/semester';
-import { type MockedResponseOf, renderWithContext } from '@/test/render';
+import { renderWithContext } from '@/test/render';
 
 import ChangeRequestsPage from './ChangeRequestsPage';
 

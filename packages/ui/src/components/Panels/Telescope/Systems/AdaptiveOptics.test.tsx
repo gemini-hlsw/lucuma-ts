@@ -1,6 +1,5 @@
-import { openDropdown, selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { type MockedResponseOf, openDropdown, selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_ALTAIR_INSTRUMENT, UPDATE_ALTAIR_INSTRUMENT } from '@gql/configs/AltairInstrument';
-import type { MockedResponseOf } from '@gql/util';
 import { page } from 'vitest/browser';
 
 import { createAltairInstrument } from '@/test/create';

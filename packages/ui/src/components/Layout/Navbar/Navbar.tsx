@@ -3,6 +3,7 @@ import './Navbar.css';
 import {
   ChevronDown,
   cn,
+  displayName,
   Info,
   Map,
   Moon,
@@ -10,7 +11,9 @@ import {
   SignOut,
   Sliders,
   Sun,
+  useIsLoggedIn,
   UserIcon,
+  useUser,
   when,
 } from '@gemini-hlsw/lucuma-common-ui';
 import { useConfiguration } from '@gql/configs/Configuration';
@@ -21,10 +24,8 @@ import { SplitButton } from 'primereact/splitbutton';
 import { Link } from 'react-router';
 
 import { useNavigateToLogin, useSignout } from '@/auth/hooks';
-import { displayName } from '@/auth/user';
 import { useSetAboutVisible } from '@/components/atoms/about';
 import { useAlarmValue } from '@/components/atoms/alarm';
-import { useIsLoggedIn, useUser } from '@/components/atoms/auth';
 import { useSetCalParamsVisible } from '@/components/atoms/calparams';
 import { useTheme } from '@/components/atoms/theme';
 

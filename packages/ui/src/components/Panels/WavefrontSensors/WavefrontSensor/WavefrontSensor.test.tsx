@@ -1,4 +1,4 @@
-import { selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { type MockedResponseOf, selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GUIDE_STATE_QUERY, GUIDE_STATE_SUBSCRIPTION } from '@gql/server/GuideState';
 import {
@@ -11,7 +11,6 @@ import {
   PWFS2_CONFIG_STATE_SUBSCRIPTION,
 } from '@gql/server/NavigateState';
 import { OIWFS_QL_MODE, PWFS1_OBSERVE, PWFS1_QL_MODE, PWFS2_QL_MODE, TAKE_SKY } from '@gql/server/WavefrontSensors';
-import type { MockedResponseOf } from '@gql/util';
 import { userEvent } from 'vitest/browser';
 
 import { createConfiguration, createGuideState, createWfsConfigState } from '@/test/create';

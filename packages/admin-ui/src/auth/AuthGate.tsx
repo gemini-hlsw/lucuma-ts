@@ -1,14 +1,21 @@
 import './AuthGate.css';
 
-import { Lock, SignIn, SignOut } from '@gemini-hlsw/lucuma-common-ui';
+import {
+  currentAccess,
+  Lock,
+  odbTokenAtom,
+  SignIn,
+  SignOut,
+  useIsLoggedIn,
+  useUser,
+} from '@gemini-hlsw/lucuma-common-ui';
 import { useSetAtom } from 'jotai';
 import { Button } from 'primereact/button';
 import type { JSX, ReactNode } from 'react';
 
-import { odbTokenAtom, useCanAccessAdmin, useIsLoggedIn, useUser } from '@/components/atoms/auth';
+import { useCanAccessAdmin } from '@/components/atoms/auth';
 
 import * as sso from './ssoClient';
-import { currentAccess } from './user';
 
 /**
  * Gates the whole app on role: not signed in → the sign-in screen; signed in

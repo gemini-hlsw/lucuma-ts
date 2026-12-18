@@ -1,4 +1,4 @@
-import { selectDropdownOption, visibleLabel } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { type MockedResponseOf, selectDropdownOption, visibleLabel } from '@gemini-hlsw/lucuma-common-ui/testing';
 import {
   PWFS1_FIELD_STOP,
   PWFS1_FILTER,
@@ -9,7 +9,6 @@ import {
   PWFS2_MECHS_STATE,
   PWFS2_MECHS_STATE_SUB,
 } from '@gql/server/MechsState';
-import type { MockedResponseOf } from '@gql/util';
 
 import { createPwfsMechState } from '@/test/create';
 import { failedOperationOutcome, operationOutcome } from '@/test/helpers';

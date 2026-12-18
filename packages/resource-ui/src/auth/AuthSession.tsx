@@ -1,8 +1,7 @@
 import { useApolloClient } from '@apollo/client/react';
+import { odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { atom, useStore } from 'jotai';
 import { type ReactNode, useEffect } from 'react';
-
-import { odbTokenAtom } from '@/components/atoms/auth';
 
 import { type SessionTimings, startSession } from './session';
 import { SessionNoticesContainer } from './SessionNoticesContainer';

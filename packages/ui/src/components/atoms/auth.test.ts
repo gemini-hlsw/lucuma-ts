@@ -1,10 +1,9 @@
-import type { OdbTokenPayload } from '@gemini-hlsw/lucuma-common-ui';
+import type { GuestUser, OdbTokenPayload, ServiceUser, StandardUser } from '@gemini-hlsw/lucuma-common-ui';
+import { odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
 import type { Store } from 'jotai';
 import { createStore } from 'jotai';
 
-import type { GuestUser, ServiceUser, StandardUser } from '@/auth/user';
-
-import { canEditAtom, odbTokenAtom } from './auth';
+import { canEditAtom } from './auth';
 
 describe('canEditAtom', () => {
   let store: Store;

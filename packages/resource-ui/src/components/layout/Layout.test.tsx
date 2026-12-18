@@ -4,10 +4,11 @@
 import '@/styles/global.css';
 import '@/styles/main.css';
 
+import { odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { odbTokenAtom, sessionCheckedAtom } from '@/components/atoms/auth';
+import { sessionCheckedAtom } from '@/components/atoms/auth';
 import { chooseClock, chooseSite, clockChoice, openAppMenu } from '@/test/helpers';
 import { type RenderResultWithRoute, renderWithRoute } from '@/test/render';
 

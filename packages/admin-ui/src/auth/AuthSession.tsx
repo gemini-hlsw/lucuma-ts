@@ -1,8 +1,6 @@
-import { useToastApi } from '@gemini-hlsw/lucuma-common-ui';
+import { odbTokenAtom, useOdbTokenValue, useToastApi, useTokenExp, useUser } from '@gemini-hlsw/lucuma-common-ui';
 import { useSetAtom } from 'jotai';
 import { useEffect, useRef } from 'react';
-
-import { odbTokenAtom, useOdbTokenValue, useTokenExp, useUser } from '@/components/atoms/auth';
 
 import { EXPIRATION_ANTICIPATION_SECONDS } from './environments';
 import * as sso from './ssoClient';

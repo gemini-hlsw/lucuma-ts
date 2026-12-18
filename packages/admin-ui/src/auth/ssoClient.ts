@@ -14,10 +14,6 @@ import { CURRENT_ENV } from './environments';
 export const refreshToken = (signal?: AbortSignal): Promise<string | null> =>
   sso.refreshToken(CURRENT_ENV.ssoUri, signal);
 
-/** Guest token (no ORCID). A guest cannot pass the Admin role gate — offered so
- *  the gate can demonstrate the denial honestly rather than erroring. */
-export const guestLogin = (): Promise<string | null> => sso.guestLogin(CURRENT_ENV.ssoUri);
-
 /** The ORCID sign-in URL; navigating here begins the login redirect. */
 export const signInUrl = (returnTo: string = window.location.href): string =>
   sso.signInUrl(CURRENT_ENV.ssoUri, returnTo);

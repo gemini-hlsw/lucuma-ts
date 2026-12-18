@@ -2,25 +2,9 @@ import { isLoggedInAtom, userAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { atom, useAtomValue } from 'jotai';
 
 /*
- * The token and derived auth atoms live in common-ui so all apps share them
- * (re-exported here to keep the `@/components/atoms/auth` import path stable).
+ * The token and derived auth atoms live in common-ui so all apps share them.
  * Only navigate's own edit-permission gate stays local.
  */
-
-export {
-  decodedTokenPayloadAtom,
-  isLoggedInAtom,
-  odbTokenAtom,
-  type OdbTokenPayload,
-  tokenExpAtom,
-  useIsLoggedIn,
-  useOdbToken,
-  useOdbTokenValue,
-  userAtom,
-  useSetOdbToken,
-  useTokenExp,
-  useUser,
-} from '@gemini-hlsw/lucuma-common-ui';
 
 export const canEditAtom = atom((get) => {
   const isLoggedIn = get(isLoggedInAtom);

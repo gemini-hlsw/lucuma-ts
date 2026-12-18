@@ -3,12 +3,11 @@ import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { SetContextLink } from '@apollo/client/link/context';
 import { ErrorLink } from '@apollo/client/link/error';
 import { Observable } from '@apollo/client/utilities';
-import { isNotNullish, toastAtom, withAbsoluteUri } from '@gemini-hlsw/lucuma-common-ui';
+import { isNotNullish, odbTokenAtom, toastAtom, tokenExpAtom, withAbsoluteUri } from '@gemini-hlsw/lucuma-common-ui';
 import { atom, type Store } from 'jotai';
 import type { ToastMessage } from 'primereact/toast';
 
 import { liveGraphqlEndpoint } from '@/app/environment';
-import { odbTokenAtom, tokenExpAtom } from '@/components/atoms/auth';
 
 const UNREACHABLE = {
   severity: 'warn',

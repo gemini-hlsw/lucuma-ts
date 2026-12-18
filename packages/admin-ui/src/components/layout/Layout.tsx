@@ -1,6 +1,18 @@
 import './Layout.css';
 
-import { Bars, cn, Copy, SignOut, useToastApi, VERSION_SUFFIX } from '@gemini-hlsw/lucuma-common-ui';
+import {
+  Bars,
+  cn,
+  Copy,
+  displayName,
+  odbTokenAtom,
+  SignOut,
+  type StandardRole,
+  useIsLoggedIn,
+  useToastApi,
+  useUser,
+  VERSION_SUFFIX,
+} from '@gemini-hlsw/lucuma-common-ui';
 import { useSetAtom } from 'jotai';
 import { Dialog } from 'primereact/dialog';
 import { Dropdown } from 'primereact/dropdown';
@@ -10,8 +22,6 @@ import { NavLink, Outlet } from 'react-router';
 import { useTheme } from '@/app/useTheme';
 import { CURRENT_ENV } from '@/auth/environments';
 import * as sso from '@/auth/ssoClient';
-import { displayName, type StandardRole } from '@/auth/user';
-import { odbTokenAtom, useIsLoggedIn, useUser } from '@/components/atoms/auth';
 import { VersionCheck } from '@/components/VersionCheck';
 
 /** The build version in Explore's `DATE-COMMIT-ENV` form (sc-9615): the

@@ -1,15 +1,9 @@
+import { isLoggedInAtom, odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { fakeJwt, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { createStore, type Store } from 'jotai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  isLoggedInAtom,
-  odbTokenAtom,
-  sessionCheckedAtom,
-  sessionEndingAtom,
-  sessionStatusAtom,
-  setToken,
-} from '@/components/atoms/auth';
+import { sessionCheckedAtom, sessionEndingAtom, sessionStatusAtom, setToken } from '@/components/atoms/auth';
 import { fakeTimeouts, UNDECODABLE_TOKEN } from '@/test/helpers';
 import {
   answerRefresh,

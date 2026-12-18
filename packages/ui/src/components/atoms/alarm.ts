@@ -2,7 +2,7 @@ import guideCountsMp3 from '@assets/sounds/guide-counts-below-threshold.mp3';
 import guideCountsWebm from '@assets/sounds/guide-counts-below-threshold.webm';
 import subapBadMp3 from '@assets/sounds/subapertures-bad.mp3';
 import subapBadWebm from '@assets/sounds/subapertures-bad.webm';
-import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { atomWithReset, RESET } from 'jotai/utils';
 
 // More types can be added as needed
@@ -15,7 +15,6 @@ interface Alarm {
 }
 
 const alarmAtom = atomWithReset<Alarm | null>(null);
-export const useAlarm = () => useAtom(alarmAtom);
 export const useAlarmValue = () => useAtomValue(alarmAtom);
 
 const guideCountsAlarm: Alarm = { type: 'GUIDE_COUNTS', mp3: guideCountsMp3, webm: guideCountsWebm };
@@ -33,6 +32,4 @@ export const guideAlarmSoundAtom = atom(
     }
   },
 );
-export const useGuideAlarm = () => useAtom(guideAlarmSoundAtom);
 export const useSetGuideAlarmSound = () => useSetAtom(guideAlarmSoundAtom);
-export const useGuideAlarmSoundValue = () => useAtomValue(guideAlarmSoundAtom);

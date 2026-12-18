@@ -2,6 +2,7 @@ import { type ApolloClient, ApolloLink, gql } from '@apollo/client';
 import { ApolloProvider } from '@apollo/client/react';
 import type { MockLink } from '@apollo/client/testing';
 import { Observable } from '@apollo/client/utilities';
+import { isLoggedInAtom, odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { fakeJwt, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { createStore, Provider as JotaiProvider, type Store } from 'jotai';
 import { type JSX, type ReactNode, StrictMode } from 'react';
@@ -9,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import NightPage from '@/app/pages/NightPage';
-import { isLoggedInAtom, odbTokenAtom, sessionCheckedAtom, setToken } from '@/components/atoms/auth';
+import { sessionCheckedAtom, setToken } from '@/components/atoms/auth';
 import { ToastOutlet } from '@/components/ui/ToastOutlet';
 import { liveLink } from '@/gql/ApolloConfigs';
 import { usePublishedSemesters } from '@/gql/hooks';

@@ -1,6 +1,6 @@
+import { odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { page } from 'vitest/browser';
 
-import { odbTokenAtom } from '@/components/atoms/auth';
 import { slewVisibleAtom } from '@/components/atoms/slew';
 import { expiredJwt } from '@/test/helpers';
 import { renderWithContext } from '@/test/render';

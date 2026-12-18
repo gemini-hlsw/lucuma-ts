@@ -1,11 +1,10 @@
 import { ApolloClient, ApolloLink, gql, InMemoryCache } from '@apollo/client';
-import { toastAtom } from '@gemini-hlsw/lucuma-common-ui';
+import { odbTokenAtom, toastAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { fakeJwt, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { createStore, type Store } from 'jotai';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { odbTokenAtom } from '@/components/atoms/auth';
 import { ToastOutlet } from '@/components/ui/ToastOutlet';
 import { fakeTimeouts, UNDECODABLE_TOKEN } from '@/test/helpers';
 import { captureHeader, createLinkClient, respondWith } from '@/test/linkClient';
