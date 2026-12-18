@@ -1,5 +1,5 @@
 import type { MockLink } from '@apollo/client/testing';
-import { selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { type MockedResponseOf, selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_MECHANISM } from '@gql/configs/Mechanism';
 import {
   ECS_DOME_PARK_MUTATION,
@@ -19,7 +19,6 @@ import {
   ROTATOR_UNWRAP_MUTATION,
 } from '@gql/server/park';
 import { GET_TELESCOPE_STATE, TELESCOPE_STATE_SUBSCRIPTION } from '@gql/server/TelescopeState';
-import type { MockedResponseOf } from '@gql/util';
 import type { Locator } from 'vitest/browser';
 import { userEvent } from 'vitest/browser';
 

@@ -1,7 +1,7 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_OBSERVATIONS_BY_STATE } from '@gql/odb/Observation';
 import type { Site } from '@gql/server/gen/graphql';
-import type { MockedResponseOf } from '@gql/util';
 import { page } from 'vitest/browser';
 
 import { createConfiguration, createObservation, createOdbObservationReference } from '@/test/create';

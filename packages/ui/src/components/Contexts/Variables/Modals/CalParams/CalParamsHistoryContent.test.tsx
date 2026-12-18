@@ -1,5 +1,5 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { CAL_PARAMS_HISTORY } from '@gql/configs/CalParams';
-import type { MockedResponseOf } from '@gql/util';
 import { page } from 'vitest/browser';
 
 import { renderWithContext } from '@/test/render';

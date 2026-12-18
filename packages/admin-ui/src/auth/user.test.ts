@@ -1,7 +1,8 @@
+import type { User } from '@gemini-hlsw/lucuma-common-ui';
 import { standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { describe, expect, it } from 'vitest';
 
-import { canAccessAdmin, type User } from './user';
+import { canAccessAdmin } from './user';
 
 const guest: User = { type: 'guest', id: 'g-1' };
 

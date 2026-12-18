@@ -25,6 +25,7 @@ import {
   TELESCOPE_MODE_LABEL,
   type TimelineLegend,
   TOO_SUPPORT_LABEL,
+  USAGE_LABEL,
 } from '@/domain/timeline';
 import type { Interval } from '@/domain/types';
 
@@ -37,7 +38,6 @@ import {
   type TimelinePointCustom,
   tooltipHtml,
   UNSCHEDULED_LABEL,
-  USAGE_LABEL,
 } from './timelineOptions';
 
 interface TimelineChartProps {

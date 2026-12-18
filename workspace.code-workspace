@@ -61,6 +61,7 @@
     },
     "tailwindCSS.classFunctions": ["cn", "twMerge"],
     "js/ts.tsdk.path": "node_modules/@typescript/native",
+    "js/ts.tsdk.promptToUseWorkspaceVersion": true,
   },
   "tasks": {
     "version": "2.0.0",

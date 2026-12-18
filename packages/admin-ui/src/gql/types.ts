@@ -4,7 +4,7 @@
  * codegen-typed ODB responses. Wire types come from codegen (src/gql/odb/gen);
  * these stay hand-modeled because they are UI domain shapes, not the schema.
  */
-import type { Partner } from '@/gql/sso/roster';
+import type { Partner } from '@/gql/sso/gen/graphql';
 
 import type {
   ConfigurationRequestStatus,

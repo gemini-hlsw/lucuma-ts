@@ -1,3 +1,4 @@
+import { odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { fakeJwt, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
@@ -5,7 +6,7 @@ import { page } from 'vitest/browser';
 import NightPage from '@/app/pages/NightPage';
 import { setLastSite } from '@/app/useLastSite';
 import { signInUrl } from '@/auth/ssoClient';
-import { odbTokenAtom, sessionCheckedAtom } from '@/components/atoms/auth';
+import { sessionCheckedAtom } from '@/components/atoms/auth';
 import { nightAxisLabels } from '@/test/chartProbe';
 import { nightSchedule } from '@/test/fixtures/night';
 import { chooseClock, chooseSite, clockChoice, openAppMenu } from '@/test/helpers';

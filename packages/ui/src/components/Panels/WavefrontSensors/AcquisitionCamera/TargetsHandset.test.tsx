@@ -1,5 +1,5 @@
 import type { MockLink } from '@apollo/client/testing';
-import { selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { type MockedResponseOf, selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_INSTRUMENT, UPDATE_INSTRUMENT } from '@gql/configs/Instrument';
 import type { AdjustTarget } from '@gql/server/gen/graphql';
@@ -11,7 +11,6 @@ import {
   TARGET_ADJUSTMENT_OFFSETS_QUERY,
   TARGET_ADJUSTMENT_OFFSETS_SUBSCRIPTION,
 } from '@gql/server/TargetsHandset';
-import type { MockedResponseOf } from '@gql/util';
 import type { ResultOf, VariablesOf } from '@graphql-typed-document-node/core';
 import type { DocumentNode } from 'graphql';
 import { userEvent } from 'vitest/browser';

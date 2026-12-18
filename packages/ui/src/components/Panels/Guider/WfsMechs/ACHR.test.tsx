@@ -1,4 +1,4 @@
-import { selectDropdownOption, visibleLabel } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { type MockedResponseOf, selectDropdownOption, visibleLabel } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { CAL_PARAMS } from '@gql/configs/CalParams';
 import {
   AC_FILTER,
@@ -8,7 +8,6 @@ import {
   AC_ND_FILTER,
   AC_WINDOW_SIZE,
 } from '@gql/server/MechsState';
-import type { MockedResponseOf } from '@gql/util';
 
 import { createAcMechs, createCalParams } from '@/test/create';
 import { failedOperationOutcome, operationOutcome } from '@/test/helpers';

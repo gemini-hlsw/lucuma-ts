@@ -1,6 +1,5 @@
-import { selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { type MockedResponseOf, selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_CONFIGURATION, UPDATE_CONFIGURATION } from '@gql/configs/Configuration';
-import type { MockedResponseOf } from '@gql/util';
 
 import { createConfiguration } from '@/test/create';
 import { type RenderResultWithStore, renderWithContext } from '@/test/render';

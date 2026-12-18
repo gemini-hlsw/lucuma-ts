@@ -1,6 +1,7 @@
 import type { Options, XAxisPlotBandsOptions, XAxisPlotLinesOptions } from 'highcharts';
 
-import { SITE_TIME_ZONES, zoneFormatters } from '@/domain/siteTime';
+import { zoneFormatters } from '@/domain/localTime';
+import { SITE_TIME_ZONES } from '@/domain/siteTime';
 import type { TimelineNight } from '@/domain/timeline';
 import type { Site } from '@/domain/types';
 import type { WeekTimeline } from '@/domain/weekTimeline';

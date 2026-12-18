@@ -1,16 +1,9 @@
+import { isLoggedInAtom, odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { fakeJwt, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { createStore, type Store } from 'jotai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  isLoggedInAtom,
-  odbTokenAtom,
-  sessionCheckedAtom,
-  sessionEndingAtom,
-  sessionStatusAtom,
-  setToken,
-  useSessionStatus,
-} from './auth';
+import { sessionCheckedAtom, sessionEndingAtom, sessionStatusAtom, setToken, useSessionStatus } from './auth';
 
 let store: Store;
 

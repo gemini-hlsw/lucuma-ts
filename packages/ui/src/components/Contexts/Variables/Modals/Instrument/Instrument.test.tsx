@@ -1,4 +1,4 @@
-import { selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { type MockedResponseOf, selectDropdownOption } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_CONFIGURATION, UPDATE_CONFIGURATION } from '@gql/configs/Configuration';
 import {
   GET_DISTINCT_INSTRUMENTS,
@@ -8,7 +8,6 @@ import {
   SET_TEMPORARY_INSTRUMENT,
 } from '@gql/configs/Instrument';
 import { GET_INSTRUMENT_PORT } from '@gql/server/Instrument';
-import type { MockedResponseOf } from '@gql/util';
 import { page, userEvent } from 'vitest/browser';
 
 import { importInstrumentAtom } from '@/components/atoms/instrument';

@@ -13,7 +13,6 @@ import type {
   InstrumentConfig,
   Mechanism,
   MechSystemState,
-  NonsiderealTarget,
   OdbObservation,
   OdbSidereal,
   OdbTarget,
@@ -317,13 +316,6 @@ export const createSidereal = makeCreateHelper<SiderealTarget>(() => ({
   parallax: 0,
   epoch: 'J2000.000',
   __typename: 'SiderealTarget',
-}));
-
-export const createNonsidereal = makeCreateHelper<NonsiderealTarget>(() => ({
-  pk: 1,
-  keyType: 'MAJOR_BODY',
-  des: '2024-001A',
-  __typename: 'NonsiderealTarget',
 }));
 
 export const createWfsConfigState = makeCreateHelper<WfsConfigState>(() => ({

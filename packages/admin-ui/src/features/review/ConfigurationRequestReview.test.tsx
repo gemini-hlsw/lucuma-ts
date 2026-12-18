@@ -1,3 +1,4 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -5,7 +6,7 @@ import { userEvent } from 'vitest/browser';
 import { CONFLICTS_QUERY, similarModeTypes } from '@/gql/odb/conflicts';
 import type { ChangeRequest } from '@/gql/types';
 import { currentObservingNight } from '@/lib/semester';
-import { type MockedResponseOf, renderWithContext } from '@/test/render';
+import { renderWithContext } from '@/test/render';
 
 import { ConfigurationRequestReview } from './ConfigurationRequestReview';
 

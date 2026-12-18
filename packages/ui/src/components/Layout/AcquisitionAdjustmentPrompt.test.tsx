@@ -1,9 +1,9 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_INSTRUMENT, UPDATE_INSTRUMENT } from '@gql/configs/Instrument';
 import { GET_ROTATOR, UPDATE_ROTATOR } from '@gql/configs/Rotator';
 import { ACQUISITION_ADJUSTMENT } from '@gql/server/AcquisitionAdjustment';
 import { GET_INSTRUMENT_PORT } from '@gql/server/Instrument';
-import type { MockedResponseOf } from '@gql/util';
 import type { ComponentProps } from 'react';
 import { userEvent } from 'vitest/browser';
 

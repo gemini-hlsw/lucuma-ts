@@ -1,7 +1,8 @@
+import { odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
 import { fakeJwt } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { odbTokenAtom, sessionCheckedAtom, setToken } from '@/components/atoms/auth';
+import { sessionCheckedAtom, setToken } from '@/components/atoms/auth';
 import { renderWithRoute } from '@/test/render';
 import { staffToken } from '@/test/session';
 import { ssoCalls, stubSso } from '@/test/sso';

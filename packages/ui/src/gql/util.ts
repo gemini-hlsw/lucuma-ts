@@ -5,10 +5,6 @@ import type { ResultOf, VariablesOf } from '@graphql-typed-document-node/core';
 
 import type { Target } from '@/types';
 
-// The typed-mock helper now lives in common-ui so all apps share it; re-exported
-// here to keep the `@gql/util` import path stable across navigate's tests.
-export type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
-
 /**
  * Options for useQuery hook.
  */

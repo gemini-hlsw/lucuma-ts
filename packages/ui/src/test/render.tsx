@@ -1,16 +1,20 @@
 import type { MockLink } from '@apollo/client/testing';
-import { AtomsAndApollo, type AtomTuples, type InferAtomTuples } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { odbTokenAtom } from '@gemini-hlsw/lucuma-common-ui';
+import {
+  AtomsAndApollo,
+  type AtomTuples,
+  type InferAtomTuples,
+  type MockedResponseOf,
+} from '@gemini-hlsw/lucuma-common-ui/testing';
 import { makeCache } from '@gql/ApolloConfigs';
 import { GET_ALTAIR_INSTRUMENT } from '@gql/configs/AltairInstrument';
 import { GET_SLEW_FLAGS } from '@gql/configs/SlewFlags';
 import { SERVER_CONFIGURATION } from '@gql/server/ServerConfiguration';
-import type { MockedResponseOf } from '@gql/util';
 import { createStore } from 'jotai';
 import type { ReactElement } from 'react';
 import type { ComponentRenderOptions } from 'vitest-browser-react';
 import { render } from 'vitest-browser-react';
 
-import { odbTokenAtom } from '@/components/atoms/auth';
 import { longExpirationJwt } from '@/test/helpers';
 import type { ServerConfiguration } from '@/types';
 

@@ -1,13 +1,7 @@
+import { odbTokenAtom, tokenExpAtom } from '@gemini-hlsw/lucuma-common-ui';
 import type { Store } from 'jotai';
 
-import {
-  odbTokenAtom,
-  sessionCheckedAtom,
-  sessionEndingAtom,
-  sessionStatusAtom,
-  setToken,
-  tokenExpAtom,
-} from '@/components/atoms/auth';
+import { sessionCheckedAtom, sessionEndingAtom, sessionStatusAtom, setToken } from '@/components/atoms/auth';
 
 import { logout, REFRESH_TIMEOUT_MS, type RefreshResult, refreshSession } from './ssoClient';
 

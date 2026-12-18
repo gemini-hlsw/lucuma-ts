@@ -1,6 +1,6 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_GUIDE_LOOP, UPDATE_GUIDE_LOOP } from '@gql/configs/GuideLoop';
-import type { MockedResponseOf } from '@gql/util';
 
 import { createConfiguration, createGuideLoop } from '@/test/create';
 import { renderWithContext } from '@/test/render';

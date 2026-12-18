@@ -12,7 +12,7 @@ import { parseNumber, useAllPages } from '@gemini-hlsw/lucuma-common-ui';
 
 import { currentSemester } from '@/lib/semester';
 
-import type { Partner } from '../sso/roster';
+import type { Partner } from '../sso/gen/graphql';
 import type {
   CallForProposals,
   CfpDetails,
@@ -25,10 +25,6 @@ import type {
 } from '../types';
 import { graphql } from './gen';
 import type { CallForProposalsItemFragment, CallForProposalsPropertiesInput, SiteLimitFragment } from './gen/graphql';
-
-// Re-exported for callers that already import it from this module (the CfP
-// New-button seed uses it); the implementation lives in lib/semester.
-export { currentSemester };
 
 export const CFP_ITEM_FRAGMENT = graphql(`
   fragment CallForProposalsItem on CallForProposals {

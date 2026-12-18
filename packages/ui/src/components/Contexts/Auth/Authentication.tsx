@@ -1,10 +1,9 @@
-import { useToastApi } from '@gemini-hlsw/lucuma-common-ui';
+import { useToastApi, useTokenExp, useUser } from '@gemini-hlsw/lucuma-common-ui';
 import { subSeconds } from 'date-fns';
 import { useInterval, useMountEffect } from 'primereact/hooks';
 import { useEffect } from 'react';
 
 import { useRefreshToken, useSetRole } from '@/auth/hooks';
-import { useTokenExp, useUser } from '@/components/atoms/auth';
 
 const expirationAnticipationSeconds = 30;
 

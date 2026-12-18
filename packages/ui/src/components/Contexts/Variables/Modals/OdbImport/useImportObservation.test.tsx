@@ -1,5 +1,6 @@
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { makeCache } from '@gql/ApolloConfigs';
 import { GET_ALTAIR_INSTRUMENT } from '@gql/configs/AltairInstrument';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
@@ -9,7 +10,6 @@ import { GET_ROTATOR } from '@gql/configs/Rotator';
 import { DO_IMPORT_OBSERVATION } from '@gql/configs/Target';
 import { GET_CENTRAL_WAVELENGTH, GET_GUIDE_ENVIRONMENT } from '@gql/odb/Observation';
 import { SERVER_CONFIGURATION } from '@gql/server/ServerConfiguration';
-import type { MockedResponseOf } from '@gql/util';
 import { describe, expect, it, type Mock } from 'vitest';
 import { renderHook, type RenderHookResult } from 'vitest-browser-react';
 

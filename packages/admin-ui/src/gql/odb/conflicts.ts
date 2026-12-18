@@ -355,8 +355,6 @@ export const CONFLICT_TARGETS_QUERY = graphql(`
   }
 `);
 
-export type AdminConflictTargetsResult = DocumentType<typeof CONFLICT_TARGETS_QUERY>;
-
 /** Resolve display target names for the change-request conflict rows: an id →
  *  name map over the union of their applicable observations (sc-10159). ToO
  *  rows already carry a name and contribute no ids, so the query is skipped

@@ -1,6 +1,7 @@
 import { ApolloClient } from '@apollo/client';
 import { MockLink } from '@apollo/client/testing';
 import { ToastOutlet } from '@gemini-hlsw/lucuma-common-ui';
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { Provider } from 'jotai';
 import { render } from 'vitest-browser-react';
 
@@ -10,7 +11,6 @@ import type { OperationOutcome } from '@/types';
 
 import { makeCache, operationOutcomeLink } from './ApolloConfigs';
 import { MOUNT_PARK_MUTATION } from './server/park';
-import type { MockedResponseOf } from './util';
 
 describe('operationOutcomeLink', () => {
   it('shows the server message when a command fails', async () => {

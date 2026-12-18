@@ -34,7 +34,8 @@ import {
   useUpdateCfp,
 } from '@/gql/odb/cfp';
 import type { CallForProposalsPropertiesInput } from '@/gql/odb/gen/graphql';
-import { type Partner, PARTNER_NAME, PARTNERS } from '@/gql/sso/roster';
+import type { Partner } from '@/gql/sso/gen/graphql';
+import { PARTNER_NAME, PARTNERS } from '@/gql/sso/roster';
 import {
   type CallForProposals,
   CFP_TYPE_LABEL,

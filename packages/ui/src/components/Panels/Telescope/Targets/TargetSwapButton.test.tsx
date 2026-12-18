@@ -1,3 +1,4 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { CAL_PARAMS } from '@gql/configs/CalParams';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_INSTRUMENT } from '@gql/configs/Instrument';
@@ -7,7 +8,6 @@ import type { LightSinkVariant, RestoreTargetMutationVariables } from '@gql/serv
 import { GET_INSTRUMENT_PORT } from '@gql/server/Instrument';
 import { NAVIGATE_STATE, NAVIGATE_STATE_SUBSCRIPTION } from '@gql/server/NavigateState';
 import { RESTORE_TARGET_MUTATION, SWAP_TARGET_MUTATION } from '@gql/server/TargetSwap';
-import type { MockedResponseOf } from '@gql/util';
 import { userEvent } from 'vitest/browser';
 import type { RenderResult } from 'vitest-browser-react';
 

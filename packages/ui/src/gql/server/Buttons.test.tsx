@@ -1,10 +1,10 @@
 import { useQuery } from '@apollo/client/react';
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { CAL_PARAMS } from '@gql/configs/CalParams';
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_INSTRUMENT } from '@gql/configs/Instrument';
 import { GET_ROTATOR } from '@gql/configs/Rotator';
 import { GET_TARGETS } from '@gql/configs/Target';
-import type { MockedResponseOf } from '@gql/util';
 import type { VariablesOf } from '@graphql-typed-document-node/core';
 import type { ReactNode } from 'react';
 import { userEvent } from 'vitest/browser';

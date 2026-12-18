@@ -1,9 +1,8 @@
 import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from '@apollo/client';
 import { SetContextLink } from '@apollo/client/link/context';
-import { withAbsoluteUri } from '@gemini-hlsw/lucuma-common-ui';
+import { odbTokenAtom, withAbsoluteUri } from '@gemini-hlsw/lucuma-common-ui';
 
 import { CURRENT_ENV } from '@/auth/environments';
-import { odbTokenAtom } from '@/components/atoms/auth';
 import { store } from '@/components/atoms/store';
 
 /*

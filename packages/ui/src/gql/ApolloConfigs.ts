@@ -13,13 +13,12 @@ import { BatchHttpLink } from '@apollo/client/link/batch-http';
 import { SetContextLink } from '@apollo/client/link/context';
 import { ErrorLink } from '@apollo/client/link/error';
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions';
-import { toastAtom, withAbsoluteUri } from '@gemini-hlsw/lucuma-common-ui';
+import { odbTokenAtom, toastAtom, withAbsoluteUri } from '@gemini-hlsw/lucuma-common-ui';
 import { failedOutcomes } from '@gql/server/OperationOutcome';
 import { SERVER_CONFIGURATION } from '@gql/server/ServerConfiguration';
 import { OperationTypeNode } from 'graphql/language';
 import { createClient as createWsClient } from 'graphql-ws';
 
-import { odbTokenAtom } from '@/components/atoms/auth';
 import { wsIsConnectedAtom } from '@/components/atoms/connection';
 import { store } from '@/components/atoms/store';
 

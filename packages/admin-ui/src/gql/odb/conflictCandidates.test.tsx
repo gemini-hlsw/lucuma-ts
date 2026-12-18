@@ -1,6 +1,7 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type MockedResponseOf, renderWithContext } from '@/test/render';
+import { renderWithContext } from '@/test/render';
 
 import { CONFLICTS_QUERY, similarModeTypes, useConflictCandidates } from './conflicts';
 

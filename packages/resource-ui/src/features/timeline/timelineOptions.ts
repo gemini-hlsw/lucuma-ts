@@ -21,9 +21,6 @@ import {
   type TimelineRow,
   USAGE_LABEL,
 } from '@/domain/timeline';
-
-// Re-exported beside the fills that draw it, so chart code has one import.
-export { USAGE_LABEL } from '@/domain/timeline';
 import type { ResourceInstrument, Site } from '@/domain/types';
 
 import { INSTRUMENT_INK_DARK, INSTRUMENT_INK_LIGHT, instrumentColor, instrumentInk } from './instruments';

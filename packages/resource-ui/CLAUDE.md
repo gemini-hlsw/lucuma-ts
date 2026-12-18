@@ -52,8 +52,8 @@ Tailwind, codegen) apply unchanged and are not repeated here.
 - **A link carries `site` and `night` and nothing else**, through `app/carriedSelection.ts`.
   Every other parameter is one page's and is dropped at the boundary.
 - **A reader's habit is a `createPreference` from `app/preference.ts`**, never raw storage. The
-  session token is not a habit: it lives in common-ui's `odbTokenAtom`, reached only through
-  `@/components/atoms/auth`, and must not outlive the tab.
+  session token is not a habit: it lives in common-ui's `odbTokenAtom`, imported from
+  `@gemini-hlsw/lucuma-common-ui`, and must not outlive the tab.
 
 ## Session
 

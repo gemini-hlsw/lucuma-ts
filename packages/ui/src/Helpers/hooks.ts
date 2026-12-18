@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 
 /**
  * State hook that returns a boolean value that is true for 1 second after being set to true.
@@ -90,12 +90,6 @@ function selectPlayableAudio(mp3S: string, webmS: string) {
     }
   }
 }
-
-/**
- * Wraps a startTransition in a promise to be able to await it
- */
-export const startTransitionPromise = <T>(fn: () => Promise<T>) =>
-  new Promise<T>((res) => startTransition(async () => res(await fn())));
 
 /**
  * Like `useTransition` but returns a promise that resolves when the transition is done.

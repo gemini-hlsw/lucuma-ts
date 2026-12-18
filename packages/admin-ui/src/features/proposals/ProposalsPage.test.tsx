@@ -1,5 +1,5 @@
 import type { MockLink } from '@apollo/client/testing';
-import { fakeJwt, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { fakeJwt, type MockedResponseOf, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -25,7 +25,7 @@ import {
 import { PROPOSALS_QUERY, SET_PROPOSAL_STATUS_MUTATION } from '@/gql/odb/proposals';
 import { USERS_QUERY } from '@/gql/sso/roster';
 import { configurationRequest, emptyRoster, observationItem } from '@/test/factories';
-import { type MockedResponseOf, renderWithContext } from '@/test/render';
+import { renderWithContext } from '@/test/render';
 import { boxOf, rowBoxes, ticks } from '@/test/requestTable';
 
 import ProposalsPage from './ProposalsPage';

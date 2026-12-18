@@ -1,10 +1,10 @@
-import { fakeJwt, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
+import { fakeJwt, type MockedResponseOf, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { blankCall, cfpPropertiesInput, CFPS_QUERY, CREATE_CFP_MUTATION, createCfpInput, mapCfps } from '@/gql/odb/cfp';
 import type { CallForProposalsItemFragment } from '@/gql/odb/gen/graphql';
-import { type MockedResponseOf, renderWithContext } from '@/test/render';
+import { renderWithContext } from '@/test/render';
 
 import CfpPage from './CfpPage';
 

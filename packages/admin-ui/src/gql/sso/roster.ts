@@ -11,9 +11,6 @@ import { useMutation, useQuery } from '@apollo/client/react';
 import { graphql } from './gen';
 import type { Partner, RoleType, RosterUserItemFragment } from './gen/graphql';
 
-// The schema enums the roster models with, re-exported for the views.
-export type { Partner, RoleType };
-
 export const PARTNERS: readonly Partner[] = ['AR', 'BR', 'CA', 'CL', 'KR', 'UH', 'US'];
 
 /** Full partner names, for labels and tooltips. */
