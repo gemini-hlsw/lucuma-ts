@@ -6,7 +6,6 @@ import {
   archiveQueryUrl,
   archiveSearchSpec,
   findDuplicates,
-  separationArcsec,
 } from './geminiArchive';
 
 describe(archiveSearchSpec, () => {
@@ -42,21 +41,6 @@ describe(archiveQueryUrl, () => {
     expect(archiveQueryUrl('GMOS', 'IMAGING', 327.79593, 28.86399, 165)).toBe(
       '/archive/jsonsummary/CANONICAL/SCIENCE/RAW/OBJECT/notengineering/NotFail/GMOS/IMAGING/ra=327.79593/dec=28.86399/SR=165',
     );
-  });
-});
-
-describe(separationArcsec, () => {
-  it('is zero for identical coordinates', () => {
-    expect(separationArcsec(30, -30, 30, -30)).toBe(0);
-  });
-
-  it('scales RA offsets by cos(dec)', () => {
-    // 1″ of RA at dec=60° is 0.5″ on the sky.
-    expect(separationArcsec(30, 60, 30 + 1 / 3600, 60)).toBeCloseTo(0.5, 3);
-  });
-
-  it('measures pure declination offsets exactly', () => {
-    expect(separationArcsec(30, -30, 30, -30 + 10 / 3600)).toBeCloseTo(10, 6);
   });
 });
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { observationItem } from '@/test/factories';
 
 import type { GroupElementItemFragment, ProposalItemFragment } from './gen/graphql';
-import { mapProposals, semesterOfReference } from './proposals';
+import { mapProposals } from './proposals';
 
 function specialProgram(overrides: Partial<ProposalItemFragment>): ProposalItemFragment {
   return {
@@ -24,7 +24,7 @@ function specialProgram(overrides: Partial<ProposalItemFragment>): ProposalItemF
     },
     proposal: {
       __typename: 'Proposal',
-      reference: { __typename: 'ProposalReference', label: 'G-2027B-0042-DD' },
+      reference: { __typename: 'ProposalReference', label: 'G-2027B-0042' },
       call: {
         __typename: 'CallForProposals',
         id: 'c-1',
@@ -66,7 +66,7 @@ describe(mapProposals, () => {
     expect(out.length).toBe(1);
     const p = out[0];
     expect(p?.id).toBe('p-110');
-    expect(p?.reference).toBe('G-2027B-0042-DD');
+    expect(p?.reference).toBe('G-2027B-0042');
     expect(p?.pi).toBe('Bryan Miller');
     expect(p?.abstract).toBe('This is for testing F2 telluric generation.');
     expect(p?.semester).toBe('2027B'); // parsed from the reference label
@@ -136,12 +136,5 @@ describe(mapProposals, () => {
       }),
     ]);
     expect(p?.observations[0]).toMatchObject({ id: 'o-sci', hours: 0.5 });
-  });
-});
-
-describe(semesterOfReference, () => {
-  it('parses the semester token, degrading to an em-dash', () => {
-    expect(semesterOfReference('G-2027B-0042-DD')).toBe('2027B');
-    expect(semesterOfReference('p-110')).toBe('—');
   });
 });

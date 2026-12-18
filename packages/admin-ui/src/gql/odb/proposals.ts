@@ -5,6 +5,9 @@
  */
 import { useMutation, useQuery } from '@apollo/client/react';
 import { useAllPages, when } from '@gemini-hlsw/lucuma-common-ui';
+import { proposalSemester } from '@gemini-hlsw/lucuma-core';
+
+import { NO_SEMESTER } from '@/lib/semester';
 
 import type { Proposal, SpecialProposalType } from '../types';
 import { graphql } from './gen';
@@ -121,7 +124,7 @@ export function mapProposals(programs: readonly ProposalItemFragment[]): Proposa
     out.push({
       id: p.id,
       reference,
-      semester: semesterOfReference(reference),
+      semester: proposalSemester(reference) ?? NO_SEMESTER,
       pi: [prof?.givenName, prof?.familyName].filter(Boolean).join(' ') || '(unknown PI)',
       title: p.name ?? '(untitled)',
       type,
@@ -171,13 +174,6 @@ export const SET_PROPOSAL_STATUS_MUTATION = graphql(`
     }
   }
 `);
-
-/** Semester token of a proposal reference ("G-2027B-0123" → "2027B"); "—"
- *  for internal-id fallbacks that carry no semester. */
-export function semesterOfReference(reference: string): string {
-  const m = /-(\d{4}[AB])/.exec(reference);
-  return m ? m[1]! : '—';
-}
 
 export function useSetProposalStatus() {
   return useMutation(SET_PROPOSAL_STATUS_MUTATION);

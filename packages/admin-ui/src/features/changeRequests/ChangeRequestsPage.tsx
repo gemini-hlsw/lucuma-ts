@@ -20,6 +20,7 @@ import {
 } from '@/gql/odb/changeRequests';
 import type { ChangeRequest, ConfigurationRequestStatus, ProgramCrStatus, Site } from '@/gql/types';
 import { exploreProgramUrl } from '@/lib/explore';
+import { semesterOf } from '@/lib/semester';
 
 import { ConfigurationRequestReview } from '../review/ConfigurationRequestReview';
 
@@ -209,12 +210,4 @@ export default function ChangeRequestsPage(): JSX.Element {
       )}
     </>
   );
-}
-
-/** Pull the semester token out of a program reference ("G-2027B-1234-Q" →
- *  "2027B"). Programs without a reference fall back to their internal id,
- *  which has no semester — group those under "—". */
-function semesterOf(programReference: string): string {
-  const m = /-(\d{4}[AB])-/.exec(programReference);
-  return m ? m[1]! : '—';
 }

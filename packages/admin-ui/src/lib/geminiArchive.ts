@@ -1,3 +1,5 @@
+import { angularSeparation } from '@gemini-hlsw/lucuma-core';
+
 /*
  * Observation Duplication Check (sc-9244): query the Gemini Observatory
  * Archive for existing data that would duplicate a requested observation, to
@@ -122,16 +124,6 @@ export interface DuplicateRow {
   readonly filter: string;
 }
 
-/** Angular separation between two sky positions, arcsec (haversine — exact at
- *  the arcsecond scales these cone searches produce). */
-export function separationArcsec(ra1Deg: number, dec1Deg: number, ra2Deg: number, dec2Deg: number): number {
-  const rad = Math.PI / 180;
-  const dRa = (ra2Deg - ra1Deg) * rad;
-  const dDec = (dec2Deg - dec1Deg) * rad;
-  const a = Math.sin(dDec / 2) ** 2 + Math.cos(dec1Deg * rad) * Math.cos(dec2Deg * rad) * Math.sin(dRa / 2) ** 2;
-  return 2 * Math.asin(Math.min(1, Math.sqrt(a))) * (1 / rad) * 3600;
-}
-
 /** Aggregate jsonsummary files into one row per observation_id, with file (#)
  *  and QA-Pass (P) counts and the first file's representative configuration. */
 export function aggregateDuplicates(
@@ -158,7 +150,7 @@ export function aggregateDuplicates(
       target: first.object ?? '—',
       raDeg: first.ra,
       decDeg: first.dec,
-      sepArcsec: first.ra !== null && first.dec !== null ? separationArcsec(raDeg, decDeg, first.ra, first.dec) : null,
+      sepArcsec: first.ra !== null && first.dec !== null ? angularSeparation(raDeg, decDeg, first.ra, first.dec) : null,
       instrument: first.instrument ?? '—',
       fpu: first.focal_plane_mask ?? '—',
       disperser: first.disperser ?? '—',

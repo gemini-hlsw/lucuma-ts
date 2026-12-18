@@ -1,5 +1,6 @@
 import { GET_CONFIGURATION } from '@gql/configs/Configuration';
 import { GET_OBSERVATIONS_BY_STATE } from '@gql/odb/Observation';
+import type { Site } from '@gql/server/gen/graphql';
 import type { MockedResponseOf } from '@gql/util';
 import { page } from 'vitest/browser';
 
@@ -57,6 +58,44 @@ describe(ObservationTable, () => {
 
     await expect.element(page.getByText(/could not load every observation/i)).toBeVisible();
     await expect.element(rowWithTitle('First observation')).toBeVisible();
+  });
+
+  describe('observing night', () => {
+    beforeEach(() => {
+      // 10:00 in Hawaii, but already 17:00 in Chile, where the next night started at 14:00
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T20:00:00Z') });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each<{ site: Site; observingNight: string }>([
+      { site: 'GN', observingNight: '2026-12-16' },
+      { site: 'GS', observingNight: '2026-12-17' },
+    ])('should list the observations for the observing night at $site', async ({ site, observingNight }) => {
+      // Only answers a query for exactly this site and observing night
+      const getObservationsForNightMock = {
+        ...getObservationsMock,
+        request: {
+          query: GET_OBSERVATIONS_BY_STATE,
+          variables: (vars) => vars.site === site && vars.date === observingNight,
+        },
+      } satisfies MockedResponseOf<typeof GET_OBSERVATIONS_BY_STATE>;
+
+      await renderWithContext(
+        <ObservationTable
+          selectedObservation={null}
+          setSelectedObservation={vi.fn()}
+          onImport={vi.fn()}
+          loading={false}
+        />,
+        { mocks: [getConfigurationMock, getObservationsForNightMock], serverConfig: { site } },
+      );
+
+      await expect.element(page.getByText(`Observing Night ${observingNight} @ ${site}`)).toBeVisible();
+      await expect.element(rowWithTitle('First observation')).toBeVisible();
+    });
   });
 });
 
