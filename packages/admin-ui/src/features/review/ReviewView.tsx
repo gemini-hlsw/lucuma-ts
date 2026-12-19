@@ -59,6 +59,9 @@ export interface ReviewViewProps<T extends ReviewItem> {
   readonly onResolve: (item: T, decision: Decision, response: string) => Promise<boolean>;
   /** Why `decision` can't be resolved yet (shown as Resolve's hint), or null. */
   readonly resolveBlocked?: (decision: Decision) => string | null;
+  /** Whether the item's archive search snapshots are read-only: a proposal's
+   *  are from submission, and stay so unless it is accepted. */
+  readonly archiveFrozen: (item: T) => boolean;
   /** Short label for the selected item, shown in the Detail tile title. */
   readonly detailTitle: (item: T) => string;
   /** Singular noun for this item type ("proposal" / "change request"), used in
@@ -99,6 +102,7 @@ export function ReviewView<T extends ReviewItem>(props: ReviewViewProps<T>): JSX
     boilerplate,
     onResolve,
     resolveBlocked,
+    archiveFrozen,
     detailTitle,
     noun,
     resolveMutation,
@@ -208,7 +212,8 @@ export function ReviewView<T extends ReviewItem>(props: ReviewViewProps<T>): JSX
 
           <DuplicatesTable
             title={`Potential Duplicate Observations of this ${nounTitle}`}
-            sources={selected.observations}
+            sources={selected.observations.map((o) => ({ id: o.id, observationIds: [o.id] }))}
+            frozen={archiveFrozen(selected)}
           />
 
           {renderExtra?.(selected, decision)}

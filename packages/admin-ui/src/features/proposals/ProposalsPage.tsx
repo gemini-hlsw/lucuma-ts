@@ -292,6 +292,7 @@ export default function ProposalsPage(): JSX.Element {
       noun="proposal"
       resolveMutation="setProposalStatus; Accept then also decides the configuration requests and applies the award"
       detailTitle={(p) => `${p.reference} · ${p.pi}`}
+      archiveFrozen={(p) => p.status === 'SUBMITTED' || p.status === 'NOT_ACCEPTED'}
       renderDetail={(p) => (
         <>
           <dl>
