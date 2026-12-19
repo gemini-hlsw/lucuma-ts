@@ -24,6 +24,7 @@ import {
 } from '@/gql/odb/programs';
 import { PROPOSALS_QUERY, SET_PROPOSAL_STATUS_MUTATION } from '@/gql/odb/proposals';
 import { USERS_QUERY } from '@/gql/sso/roster';
+import { exploreProgramUrl } from '@/lib/explore';
 import { configurationRequest, emptyRoster, observationItem } from '@/test/factories';
 import { renderWithContext } from '@/test/render';
 import { boxOf, rowBoxes, ticks } from '@/test/requestTable';
@@ -182,7 +183,9 @@ describe(ProposalsPage, () => {
     for (const h of ['Reference', 'Semester', 'PI', 'Type', 'Status', 'Title']) {
       await expect.element(screen.getByText(h, { exact: true })).toBeInTheDocument();
     }
-    await expect.element(screen.getByRole('cell', { name: 'G-2027B-0042' })).toBeInTheDocument();
+    await expect
+      .element(screen.getByRole('link', { name: 'G-2027B-0042' }))
+      .toHaveAttribute('href', exploreProgramUrl('G-2027B-0042'));
     await expect.element(screen.getByRole('cell', { name: 'Grace Hopper' })).toBeInTheDocument();
   });
 
@@ -196,7 +199,7 @@ describe(ProposalsPage, () => {
 
   it('leaves nothing selected when the selected row is deselected — sc-10137', async () => {
     const screen = await renderPage();
-    const row = screen.getByRole('cell', { name: 'G-2027B-0042' });
+    const row = screen.getByRole('row', { name: /G-2027B-0042/ });
     await expect.element(row).toBeInTheDocument();
 
     // The first row auto-selects on load.
@@ -351,7 +354,7 @@ describe(ProposalsPage, () => {
         ],
       });
       await accept(screen);
-      await userEvent.click(screen.getByRole('cell', { name: 'G-2027B-0043' }));
+      await userEvent.click(screen.getByRole('row', { name: /G-2027B-0043/ }));
       await expect.element(screen.getByText('G-2027B-0043 · Grace Hopper')).toBeVisible();
       await expect.element(screen.getByText('Proposal accepted', { exact: true })).not.toBeInTheDocument();
 
@@ -361,7 +364,7 @@ describe(ProposalsPage, () => {
       await expect.element(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
       expect(screen.getByText(/Could not load/).query()).toBeNull();
       // Reopened, the accepted program shows its outcome.
-      await userEvent.click(screen.getByRole('cell', { name: 'G-2027B-0042' }));
+      await userEvent.click(screen.getByRole('row', { name: /G-2027B-0042/ }));
       await expect.element(screen.getByTitle('Approved')).toBeInTheDocument();
     });
 
@@ -534,7 +537,7 @@ describe(ProposalsPage, () => {
         ],
       });
       const open = async (reference: string) => {
-        await userEvent.click(screen.getByRole('cell', { name: reference }));
+        await userEvent.click(screen.getByRole('row', { name: new RegExp(reference) }));
         // The request fixtures' program has no PI, so only the reference is checked.
         await expect.element(screen.getByText(new RegExp(`^${reference} · `))).toBeVisible();
       };
