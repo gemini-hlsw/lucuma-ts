@@ -403,10 +403,18 @@ describe(defaultPartners, () => {
     expect(d.exchangePartners).toEqual([{ partner: 'SUBARU' }]);
   });
 
-  it.each(['POOR_WEATHER', 'DIRECTORS_TIME', 'LARGE_PROGRAM', 'DEMO_SCIENCE', 'SYSTEM_VERIFICATION'] as const)(
-    'leaves %s to the ODB default (sc-11165)',
+  it('gives Large Program Canada and the United States, without Subaru (sc-11165)', () => {
+    const d = defaultPartners('LARGE_PROGRAM');
+    expect(d.partners.map((p) => p.partner)).toEqual(['CA', 'US']);
+    expect(d.exchangePartners).toEqual([]);
+  });
+
+  it.each(['POOR_WEATHER', 'DIRECTORS_TIME', 'DEMO_SCIENCE', 'SYSTEM_VERIFICATION'] as const)(
+    'gives %s every Gemini partner, without Keck or Subaru (sc-11165)',
     (type) => {
-      expect(defaultPartners(type)).toEqual({ partners: [], exchangePartners: [] });
+      const d = defaultPartners(type);
+      expect(d.partners.map((p) => p.partner)).toEqual(['AR', 'BR', 'CA', 'CL', 'KR', 'UH', 'US']);
+      expect(d.exchangePartners).toEqual([]);
     },
   );
 });

@@ -13,6 +13,7 @@ import { parseNumber, useAllPages } from '@gemini-hlsw/lucuma-common-ui';
 import { currentSemester } from '@/lib/semester';
 
 import type { Partner } from '../sso/gen/graphql';
+import { PARTNERS } from '../sso/roster';
 import type {
   CallForProposals,
   CfpDetails,
@@ -340,22 +341,20 @@ export interface PartnerDefaults {
 }
 
 const partnersOf = (ps: readonly Partner[]): readonly CfpPartner[] => ps.map((partner) => ({ partner }));
-const NO_DEFAULTS: PartnerDefaults = { partners: [], exchangePartners: [] };
 
-/** The partners a new Gemini call of each type starts with (sc-11165). The types the
- *  story does not name start with none, which leaves the ODB to apply its own default
- *  (every partner). Keyed over every type so a new one fails to compile until decided. */
+/** Every Gemini partner and no exchange partner (Keck, Subaru). */
+const ALL_GEMINI_PARTNERS: PartnerDefaults = { partners: partnersOf(PARTNERS), exchangePartners: [] };
+
+/** The partners a new Gemini call of each type starts with (sc-11165). Keyed over
+ *  every type so a new one fails to compile until decided. */
 const DEFAULT_PARTNERS = {
-  REGULAR_SEMESTER: {
-    partners: partnersOf(['AR', 'BR', 'CA', 'CL', 'KR', 'UH', 'US']),
-    exchangePartners: [{ partner: 'SUBARU' }],
-  },
+  REGULAR_SEMESTER: { partners: partnersOf(PARTNERS), exchangePartners: [{ partner: 'SUBARU' }] },
   FAST_TURNAROUND: { partners: partnersOf(['AR', 'BR', 'CA', 'KR', 'US']), exchangePartners: [{ partner: 'SUBARU' }] },
-  DEMO_SCIENCE: NO_DEFAULTS,
-  DIRECTORS_TIME: NO_DEFAULTS,
-  LARGE_PROGRAM: NO_DEFAULTS,
-  POOR_WEATHER: NO_DEFAULTS,
-  SYSTEM_VERIFICATION: NO_DEFAULTS,
+  LARGE_PROGRAM: { partners: partnersOf(['CA', 'US']), exchangePartners: [] },
+  DEMO_SCIENCE: ALL_GEMINI_PARTNERS,
+  DIRECTORS_TIME: ALL_GEMINI_PARTNERS,
+  POOR_WEATHER: ALL_GEMINI_PARTNERS,
+  SYSTEM_VERIFICATION: ALL_GEMINI_PARTNERS,
 } satisfies Record<CfpType, PartnerDefaults>;
 
 export const defaultPartners = (type: CfpType): PartnerDefaults => DEFAULT_PARTNERS[type];

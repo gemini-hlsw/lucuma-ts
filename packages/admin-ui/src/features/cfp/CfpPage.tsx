@@ -372,6 +372,10 @@ function CfpEditor({
 }): JSX.Element {
   const creating = mode === 'create';
   const [draft, setDraft] = useState<CallForProposals>(original);
+  // Set by any partner or exchange-partner edit; from then on the type no longer
+  // reseeds them (sc-11165). A comparison with the old type's defaults would
+  // read an edit that happens to equal another type's defaults as no edit.
+  const [partnersEdited, setPartnersEdited] = useState(false);
   const dirty = JSON.stringify(draft) !== JSON.stringify(original);
   const details = draft.details;
 
@@ -386,29 +390,25 @@ function CfpEditor({
   }
   /** A new call's partners follow its type (sc-11165) until the user edits them. */
   function setGeminiType(current: GeminiDetails, type: CfpType): void {
-    setDraft((d) => {
-      const was = defaultPartners(current.type);
-      const untouched =
-        creating &&
-        JSON.stringify([d.partners, current.exchangePartners]) === JSON.stringify([was.partners, was.exchangePartners]);
-      const next = untouched ? defaultPartners(type) : undefined;
-      return {
-        ...d,
-        partners: next ? next.partners : d.partners,
-        details: { ...current, type, exchangePartners: next ? next.exchangePartners : current.exchangePartners },
-      };
-    });
+    const defaults = creating && !partnersEdited ? defaultPartners(type) : null;
+    setDraft((d) => ({
+      ...d,
+      partners: defaults?.partners ?? d.partners,
+      details: { ...current, type, exchangePartners: defaults?.exchangePartners ?? current.exchangePartners },
+    }));
   }
   function partnerEnabled(p: Partner): boolean {
     return draft.partners.some((x) => x.partner === p);
   }
   function togglePartner(p: Partner): void {
+    setPartnersEdited(true);
     setDraft((d) => ({
       ...d,
       partners: partnerEnabled(p) ? d.partners.filter((x) => x.partner !== p) : [...d.partners, { partner: p }],
     }));
   }
   function setPartnerDeadline(p: Partner, value: string): void {
+    setPartnersEdited(true);
     setDraft((d) => ({
       ...d,
       partners: d.partners.map((x) => (x.partner === p ? { ...x, deadlineOverride: value } : x)),
@@ -421,6 +421,7 @@ function CfpEditor({
     return g.exchangePartners.some((x) => x.partner === p);
   }
   function toggleExchange(g: GeminiDetails, p: ExchangePartner): void {
+    setPartnersEdited(true);
     setDetails(g, {
       exchangePartners: exchangeEnabled(g, p)
         ? g.exchangePartners.filter((x) => x.partner !== p)
@@ -428,6 +429,7 @@ function CfpEditor({
     });
   }
   function setExchangeDeadline(g: GeminiDetails, p: ExchangePartner, value: string): void {
+    setPartnersEdited(true);
     setDetails(g, {
       exchangePartners: g.exchangePartners.map((x) => (x.partner === p ? { ...x, deadlineOverride: value } : x)),
     });
