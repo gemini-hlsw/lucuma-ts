@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@gemini-hlsw/lucuma-odb-schemas": "0.120.3-3.5f41097",
+    "@gemini-hlsw/lucuma-odb-schemas": "0.120.3-35.0dbcb3a",
     "@graphql-codegen/cli": "8.0.0",
     "@graphql-codegen/client-preset": "7.0.1",
     "@graphql-eslint/eslint-plugin": "5.0.0",
