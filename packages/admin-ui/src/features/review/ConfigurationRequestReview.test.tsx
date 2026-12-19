@@ -6,6 +6,7 @@ import { userEvent } from 'vitest/browser';
 import { CONFLICTS_QUERY, similarModeTypes } from '@/gql/odb/conflicts';
 import type { ChangeRequest } from '@/gql/types';
 import { currentObservingNight } from '@/lib/semester';
+import { file, noArchiveDuplications, observation, snapshot, storedMock } from '@/test/archiveDuplications';
 import { renderWithContext } from '@/test/render';
 
 import { ConfigurationRequestReview } from './ConfigurationRequestReview';
@@ -64,12 +65,38 @@ async function setup(onResolve = vi.fn().mockResolvedValue(true)) {
       saving={false}
       onResolve={onResolve}
     />,
-    { mocks: [emptyConflicts()] },
+    { mocks: [emptyConflicts(), noArchiveDuplications()] },
   );
   return { screen, onResolve };
 }
 
 describe(ConfigurationRequestReview, () => {
+  it('checks the selected requests’ observations against the archive', async () => {
+    const screen = await renderWithContext(
+      <ConfigurationRequestReview
+        requests={[request('cr-1', { observationIds: ['o-7'] }), request('cr-2', { observationIds: ['o-8'] })]}
+        programLabel="G-2027B-0042-DD"
+        observationsById={new Map()}
+        resetKey="p-1"
+        saving={false}
+        onResolve={vi.fn()}
+      />,
+      {
+        mocks: [
+          emptyConflicts(),
+          storedMock(
+            ['o-7'],
+            [observation('o-7', snapshot('CHECKED', [file('N1.fits', 'GN-2024A-Q-1-2', 'PASS', 4)]))],
+          ),
+        ],
+      },
+    );
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Row Selected cr-1' }).last());
+
+    await expect.element(screen.getByRole('row', { name: /cr-1.*GN-2024A-Q-1-2/ })).toBeInTheDocument();
+  });
+
   it('shows no decision panel until a request is selected', async () => {
     const { screen } = await setup();
     await expect.element(screen.getByText('cr-1')).toBeVisible();
@@ -137,7 +164,7 @@ describe(ConfigurationRequestReview, () => {
         </>
       );
     }
-    const screen = await renderWithContext(<Harness />, { mocks: [emptyConflicts()] });
+    const screen = await renderWithContext(<Harness />, { mocks: [emptyConflicts(), noArchiveDuplications()] });
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Row Selected cr-1' }).last());
     await expect.element(screen.getByRole('button', { name: 'Approve' })).toBeVisible();
@@ -157,7 +184,7 @@ describe(ConfigurationRequestReview, () => {
         saving={false}
         onResolve={vi.fn().mockResolvedValue(true)}
       />,
-      { mocks: [emptyConflicts()] },
+      { mocks: [emptyConflicts(), noArchiveDuplications()] },
     );
     await userEvent.click(screen.getByRole('checkbox', { name: 'Row Selected cr-1' }).last());
     await userEvent.click(screen.getByRole('button', { name: 'Deny' }));
@@ -185,7 +212,7 @@ describe(ConfigurationRequestReview, () => {
         </>
       );
     }
-    const screen = await renderWithContext(<Harness />, { mocks: [emptyConflicts()] });
+    const screen = await renderWithContext(<Harness />, { mocks: [emptyConflicts(), noArchiveDuplications()] });
 
     // Start a resolve for the first program, move to the second, and start a draft there.
     await userEvent.click(screen.getByRole('checkbox', { name: 'Row Selected cr-1' }).last());
@@ -221,7 +248,7 @@ describe(ConfigurationRequestReview, () => {
         </>
       );
     }
-    const screen = await renderWithContext(<Harness />, { mocks: [emptyConflicts()] });
+    const screen = await renderWithContext(<Harness />, { mocks: [emptyConflicts(), noArchiveDuplications()] });
 
     // Start a resolve, go to the other program and back, and start a new draft.
     await userEvent.click(screen.getByRole('checkbox', { name: 'Row Selected cr-1' }).last());
