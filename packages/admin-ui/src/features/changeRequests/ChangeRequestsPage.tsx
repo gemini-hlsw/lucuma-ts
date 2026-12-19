@@ -7,6 +7,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { type JSX, useMemo, useState } from 'react';
 
 import { DataSourceBadge } from '@/components/DataSourceBadge';
+import { ExploreLink } from '@/components/ExploreLink';
 import { Tile } from '@/components/Tile';
 import { useRowSelection } from '@/components/useRowSelection';
 import { friendlyError } from '@/gql/errors';
@@ -19,7 +20,6 @@ import {
   useResolveChangeRequests,
 } from '@/gql/odb/changeRequests';
 import type { ChangeRequest, ConfigurationRequestStatus, ProgramCrStatus, Site } from '@/gql/types';
-import { exploreProgramUrl } from '@/lib/explore';
 import { semesterOf } from '@/lib/semester';
 
 import { ConfigurationRequestReview } from '../review/ConfigurationRequestReview';
@@ -155,17 +155,9 @@ export default function ChangeRequestsPage(): JSX.Element {
             sortable
             style={{ width: '13rem' }}
             headerTooltip="The program's reference label, linked to Explore (falls back to its internal id when no reference has been assigned)."
-            body={(p: (typeof filteredPrograms)[number]) =>
-              // A program with no reference falls back to its internal id, which
-              // isn't a valid Explore path — show it as plain text (sc-10159).
-              p.programReference === p.programId ? (
-                p.programReference
-              ) : (
-                <a href={exploreProgramUrl(p.programReference)} target="_blank" rel="noreferrer">
-                  {p.programReference}
-                </a>
-              )
-            }
+            body={(p: (typeof filteredPrograms)[number]) => (
+              <ExploreLink reference={p.programReference} id={p.programId} />
+            )}
           />
           <Column
             header="Status"
