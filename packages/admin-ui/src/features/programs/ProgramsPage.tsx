@@ -19,6 +19,7 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { type JSX, useMemo, useState } from 'react';
 
 import { DataSourceBadge } from '@/components/DataSourceBadge';
+import { ExploreLink } from '@/components/ExploreLink';
 import { SearchInput } from '@/components/SearchInput';
 import { Tile } from '@/components/Tile';
 import { TimeAwardsGrid } from '@/components/TimeAwardsGrid';
@@ -250,7 +251,8 @@ export default function ProgramsPage(): JSX.Element {
             header="Program"
             sortable
             style={{ width: '13rem' }}
-            headerTooltip="The program's reference label. Click a row to edit it below."
+            headerTooltip="The program's reference label, linked to Explore. Click elsewhere in a row to edit it below."
+            body={(p: Program) => <ExploreLink reference={p.reference} id={p.id} />}
           />
           <Column
             field="programType"

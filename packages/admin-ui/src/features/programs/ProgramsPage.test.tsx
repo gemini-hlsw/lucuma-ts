@@ -12,6 +12,7 @@ import {
   UPDATE_PROGRAM_MUTATION,
   UPDATE_PROPOSAL_TYPE_MUTATION,
 } from '@/gql/odb/programs';
+import { exploreProgramUrl } from '@/lib/explore';
 import { currentSemester } from '@/lib/semester';
 import { emptyRoster } from '@/test/factories';
 import { renderWithContext } from '@/test/render';
@@ -125,6 +126,13 @@ function proposalTypeRecorder(): {
 }
 
 describe(ProgramsPage, () => {
+  it('links the program reference to Explore — sc-11847', async () => {
+    const screen = await renderPage(programsMock());
+    await expect
+      .element(screen.getByRole('link', { name: REFERENCE }))
+      .toHaveAttribute('href', exploreProgramUrl(REFERENCE));
+  });
+
   it('makes the proposal-type fields read-only on a Directors Time program', async () => {
     // The editor can only build the Queue and Classical arms of the oneOf, so
     // editing these on any other subtype would send the wrong arm and be
@@ -273,7 +281,7 @@ describe(ProgramsPage, () => {
 
     // Re-clicking the selected row deselects it; the editor must close rather
     // than snapping back to the first row.
-    await userEvent.click(screen.getByRole('cell', { name: REFERENCE }));
+    await userEvent.click(screen.getByRole('row', { name: new RegExp(REFERENCE) }));
     await expect.element(editorField).not.toBeInTheDocument();
   });
 
@@ -287,7 +295,7 @@ describe(ProgramsPage, () => {
       matchesMock(directorsTimeProgram(), program('p-1533', SECOND_REFERENCE), program('p-1534', THIRD_REFERENCE)),
     );
 
-    await userEvent.click(screen.getByRole('cell', { name: THIRD_REFERENCE }));
+    await userEvent.click(screen.getByRole('row', { name: new RegExp(THIRD_REFERENCE) }));
     await expect.element(screen.getByText(`Selected Program · ${THIRD_REFERENCE}`)).toBeInTheDocument();
 
     // Filtering the selected program out, with two programs left, moves the
@@ -307,7 +315,7 @@ describe(ProgramsPage, () => {
     const anyEditor = screen.getByText(/^Selected Program · /);
     await expect.element(anyEditor).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('cell', { name: REFERENCE }));
+    await userEvent.click(screen.getByRole('row', { name: new RegExp(REFERENCE) }));
     await expect.element(anyEditor).not.toBeInTheDocument();
 
     // A deselect is the user's choice, not a missing selection: a filter that

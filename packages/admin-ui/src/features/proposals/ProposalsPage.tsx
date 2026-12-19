@@ -5,6 +5,7 @@ import { InputText } from 'primereact/inputtext';
 import { type JSX, useMemo, useState } from 'react';
 
 import { DataSourceBadge } from '@/components/DataSourceBadge';
+import { ExploreLink } from '@/components/ExploreLink';
 import { SearchInput } from '@/components/SearchInput';
 import { TimeAwardsGrid } from '@/components/TimeAwardsGrid';
 import { useRowSelection } from '@/components/useRowSelection';
@@ -32,7 +33,7 @@ import { useProposalRequests } from './useProposalRequests';
 type ReviewProposal = Proposal & ReviewItem;
 
 const COLUMNS: ReviewColumn<ReviewProposal>[] = [
-  { header: 'Reference', value: (p) => p.reference, width: '12rem' },
+  { header: 'Reference', value: (p) => <ExploreLink reference={p.reference} id={p.id} />, width: '12rem' },
   { header: 'Semester', value: (p) => p.semester, width: '7rem' },
   { header: 'PI', value: (p) => p.pi, width: '13rem' },
   { header: 'Type', value: (p) => SPECIAL_PROPOSAL_TYPE_LABEL[p.type], width: '12rem' },
