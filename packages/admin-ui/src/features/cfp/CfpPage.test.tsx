@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 
 import { blankCall, cfpPropertiesInput, CFPS_QUERY, CREATE_CFP_MUTATION, createCfpInput, mapCfps } from '@/gql/odb/cfp';
 import type { CallForProposalsItemFragment } from '@/gql/odb/gen/graphql';
+import { PARTNER_NAME } from '@/gql/sso/roster';
 import { renderWithContext } from '@/test/render';
 
 import CfpPage from './CfpPage';
@@ -329,6 +330,12 @@ describe(CfpPage, () => {
     const typeDropdown = (screen: Awaited<ReturnType<typeof renderWithContext>>) =>
       screen.container.querySelector('#cfp-type')!.closest('.p-dropdown')!;
 
+    /** Pick a type from the editor's Type dropdown. */
+    async function chooseType(screen: Awaited<ReturnType<typeof renderWithContext>>, name: string) {
+      await userEvent.click(typeDropdown(screen));
+      await userEvent.click(screen.getByRole('option', { name }));
+    }
+
     async function startNew() {
       const screen = await renderWithContext(<CfpPage />, { token: STAFF_TOKEN, mocks: [cfpsMock()] });
       await userEvent.click(screen.getByRole('button', { name: 'New' }));
@@ -345,8 +352,7 @@ describe(CfpPage, () => {
 
     it('follows the type to Fast Turnaround until the partners are edited', async () => {
       const screen = await startNew();
-      await userEvent.click(typeDropdown(screen));
-      await userEvent.click(screen.getByRole('option', { name: 'Fast Turnaround' }));
+      await chooseType(screen, 'Fast Turnaround');
       await expect
         .element(typeDropdown(screen).querySelector<HTMLElement>('.p-dropdown-label'))
         .toHaveTextContent('Fast Turnaround');
@@ -359,25 +365,65 @@ describe(CfpPage, () => {
     it('keeps the partners the user edited when the type changes', async () => {
       const screen = await startNew();
       await userEvent.click(partnerBox(screen, 'US', 'United States'));
-      await userEvent.click(typeDropdown(screen));
-      await userEvent.click(screen.getByRole('option', { name: 'Fast Turnaround' }));
+      await chooseType(screen, 'Fast Turnaround');
       await expect.element(partnerBox(screen, 'CL', 'Chile')).toBeChecked();
       await expect.element(partnerBox(screen, 'US', 'United States')).not.toBeChecked();
     });
 
-    it('drops Subaru when an untouched call moves to a type with no defaults', async () => {
+    it('drops Subaru and ticks every Gemini partner when an untouched call moves to Poor Weather', async () => {
       const screen = await startNew();
-      await userEvent.click(typeDropdown(screen));
-      await userEvent.click(screen.getByRole('option', { name: 'Poor Weather' }));
+      await chooseType(screen, 'Poor Weather');
       await expect.element(exchangeBox(screen, 'Subaru')).not.toBeChecked();
+      for (const [code, name] of Object.entries(PARTNER_NAME)) {
+        await expect.element(partnerBox(screen, code, name)).toBeChecked();
+      }
+    });
+
+    it('follows the type from one non-Regular type to another while untouched', async () => {
+      const screen = await startNew();
+      await chooseType(screen, 'Poor Weather');
+      await chooseType(screen, 'Large Program');
+      await expect.element(partnerBox(screen, 'CA', 'Canada')).toBeChecked();
       await expect.element(partnerBox(screen, 'CL', 'Chile')).not.toBeChecked();
+    });
+
+    it.each([
+      ['a partner', 'Chile'],
+      ['an exchange partner', 'Subaru'],
+    ] as const)('counts a custom deadline for %s as an edit', async (_, name) => {
+      // Large Program's defaults include neither Chile nor Subaru.
+      const screen = await startNew();
+      await userEvent.fill(
+        screen.getByTitle(`Override ${name}'s deadline (blank = use the default).`),
+        '2027-03-31 23:59',
+      );
+      await chooseType(screen, 'Large Program');
+      await expect.element(screen.getByTitle(new RegExp(`^Include ${name}`)).getByRole('checkbox')).toBeChecked();
+    });
+
+    it("keeps an edit that happens to match another type's defaults", async () => {
+      // Unticking Subaru leaves exactly Poor Weather's defaults; going back to
+      // Regular must not read that as untouched and tick Subaru again.
+      const screen = await startNew();
+      await userEvent.click(exchangeBox(screen, 'Subaru'));
+      await chooseType(screen, 'Poor Weather');
+      await chooseType(screen, 'Regular Semester');
+      await expect.element(exchangeBox(screen, 'Subaru')).not.toBeChecked();
+    });
+
+    it('narrows an untouched call to Canada and the United States for a Large Program', async () => {
+      const screen = await startNew();
+      await chooseType(screen, 'Large Program');
+      await expect.element(partnerBox(screen, 'CA', 'Canada')).toBeChecked();
+      await expect.element(partnerBox(screen, 'US', 'United States')).toBeChecked();
+      await expect.element(partnerBox(screen, 'AR', 'Argentina')).not.toBeChecked();
+      await expect.element(exchangeBox(screen, 'Subaru')).not.toBeChecked();
     });
 
     it('keeps an edited exchange partner when the type changes', async () => {
       const screen = await startNew();
       await userEvent.click(exchangeBox(screen, 'Subaru'));
-      await userEvent.click(typeDropdown(screen));
-      await userEvent.click(screen.getByRole('option', { name: 'Fast Turnaround' }));
+      await chooseType(screen, 'Fast Turnaround');
       await expect.element(exchangeBox(screen, 'Subaru')).not.toBeChecked();
       await expect.element(partnerBox(screen, 'CL', 'Chile')).toBeChecked();
     });
@@ -413,8 +459,7 @@ describe(CfpPage, () => {
         ],
       });
       await expect.element(partnerBox(screen, 'CL', 'Chile')).toBeChecked();
-      await userEvent.click(typeDropdown(screen));
-      await userEvent.click(screen.getByRole('option', { name: 'Fast Turnaround' }));
+      await chooseType(screen, 'Fast Turnaround');
       await expect.element(partnerBox(screen, 'CL', 'Chile')).toBeChecked();
     });
   });
