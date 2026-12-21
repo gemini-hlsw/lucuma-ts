@@ -1,6 +1,6 @@
 import './UsersPage.css';
 
-import { useToastApi, when } from '@gemini-hlsw/lucuma-common-ui';
+import { cn, useToastApi, when } from '@gemini-hlsw/lucuma-common-ui';
 import { Checkbox } from 'primereact/checkbox';
 import { Column } from 'primereact/column';
 import { DataTable } from 'primereact/datatable';
@@ -33,7 +33,7 @@ interface RoleKey {
   readonly partner?: Partner;
 }
 
-const sameRole = (a: RoleKey | null, b: RoleKey): boolean => a !== null && a.type === b.type && a.partner === b.partner;
+const sameRole = (a: RoleKey | null, b: RoleKey): boolean => a?.type === b.type && a.partner === b.partner;
 
 /**
  * Users view (sc-9096): assign and revoke staff & NGO roles. One row per
@@ -123,7 +123,7 @@ export default function UsersPage(): JSX.Element {
     return (
       <button
         type="button"
-        className={`users-role-facet${active ? 'users-role-facet-active' : ''}`}
+        className={cn('users-role-facet', active && 'users-role-facet-active')}
         title={
           active
             ? `Showing only ${describe} holders — click to show everyone again.`
