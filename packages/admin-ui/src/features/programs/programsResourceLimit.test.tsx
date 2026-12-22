@@ -61,9 +61,11 @@ const program = (resourceCount: number, resourceLimit: number): ProgramItemFragm
 });
 
 const programsMock = (resourceCount: number, resourceLimit: number): MockedResponseOf<typeof PROGRAMS_QUERY> => ({
-  request: { query: PROGRAMS_QUERY },
+  request: { query: PROGRAMS_QUERY, variables: { offset: null } },
   result: {
-    data: { programs: { __typename: 'ProgramSelectResult', matches: [program(resourceCount, resourceLimit)] } },
+    data: {
+      programs: { __typename: 'ProgramSelectResult', matches: [program(resourceCount, resourceLimit)], hasMore: false },
+    },
   },
   maxUsageCount: Number.POSITIVE_INFINITY,
 });

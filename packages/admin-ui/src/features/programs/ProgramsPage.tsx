@@ -2,10 +2,12 @@ import './ProgramsPage.css';
 
 import {
   isNotNullish,
+  isNullish,
   NumberInput,
   TriangleExclamation,
   Upload,
   useToastApi,
+  when,
   XMark,
 } from '@gemini-hlsw/lucuma-common-ui';
 import { AutoComplete } from 'primereact/autocomplete';
@@ -17,6 +19,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { type JSX, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { DataSourceBadge } from '@/components/DataSourceBadge';
 import { ExploreLink } from '@/components/ExploreLink';
@@ -67,6 +70,9 @@ import { currentSemester, NO_SEMESTER, semesterOf } from '@/lib/semester';
  *  null option values). */
 const ALL = 'ALL';
 
+/** The query parameter that selects a program: `/programs?program=p-1532`. */
+const LINKED_PROGRAM_PARAM = 'program';
+
 /** Status-dropdown sentinel for "no override" — a real string, since PrimeReact
  *  mishandles a null option value (see ALL). Maps to explicitStatus: null. */
 const AUTO_STATUS = 'AUTO';
@@ -84,7 +90,7 @@ const EMPTY_PROGRAMS: Program[] = [];
  */
 export default function ProgramsPage(): JSX.Element {
   const toast = useToastApi();
-  const { data, loading, error, refetch } = usePrograms();
+  const { data, loading, incomplete, error, refetch } = usePrograms();
   const programs = useMemo(() => (data ? mapPrograms(data.programs.matches) : EMPTY_PROGRAMS), [data]);
 
   const [updateProgram, { loading: updatingProgram }] = useUpdateProgram();
@@ -155,9 +161,30 @@ export default function ProgramsPage(): JSX.Element {
     );
   }
 
-  // Defaults to the current semester per sc-9582; the user can widen to "All".
-  // Lazy initializer so it's read once on mount, not on every render.
-  const [semesterFilter, setSemesterFilter] = useState<string>(() => currentSemester());
+  // A link from another app (`/programs?program=<id>`, e.g. Browse's Open in Admin) selects that program.
+  // Read once, on mount, like the selection it seeds: the rail's Programs link drops the query without a
+  // remount, and the facet must not then move away from a program the editor still shows. An empty
+  // `?program=` names nothing, so it counts as no link.
+  const [params] = useSearchParams();
+  const [linkedId] = useState(() => {
+    const param = params.get(LINKED_PROGRAM_PARAM);
+    return isNullish(param) || param === '' ? undefined : param;
+  });
+  const linked = useMemo(() => programs.find((p) => p.id === linkedId), [programs, linkedId]);
+  // Said, not silent: with the link unresolved the editor stays closed, and only once the whole list is in
+  // is the program known to be absent.
+  const linkMissing = linkedId !== undefined && linked === undefined && !loading && !incomplete && error === undefined;
+
+  // Defaults to the current semester per sc-9582 (read once, on mount), or to the linked program's so the
+  // link is not filtered out of view: a linked program with no semester widens to "All". The user's own
+  // choice wins once made.
+  const [currentDefault] = useState(currentSemester);
+  const linkedSemester = when(linked, ({ reference }) => {
+    const semester = semesterOf(reference);
+    return semester === NO_SEMESTER ? ALL : semester;
+  });
+  const [chosenSemester, setSemesterFilter] = useState<string>();
+  const semesterFilter = chosenSemester ?? linkedSemester ?? currentDefault;
   const [typeFilter, setTypeFilter] = useState<ScienceSubtype | typeof ALL>(ALL);
   const [search, setSearch] = useState('');
   const filteredPrograms = useMemo(
@@ -192,16 +219,21 @@ export default function ProgramsPage(): JSX.Element {
     [programs],
   );
 
-  const [original, setProgramId] = useRowSelection(filteredPrograms, 'id');
+  const [original, setProgramId] = useRowSelection(filteredPrograms, 'id', linkedId);
 
   const tileControls = (
     <>
-      <DataSourceBadge loading={loading} error={error && friendlyError(error)} empty={programs.length === 0} />
+      <DataSourceBadge
+        loading={loading}
+        incomplete={incomplete}
+        error={error && friendlyError(error)}
+        empty={programs.length === 0}
+      />
       <Dropdown
         value={semesterFilter}
         options={[{ label: 'All semesters', value: ALL }, ...presentSemesters.map((s) => ({ label: s, value: s }))]}
         onChange={(e) => setSemesterFilter(e.value as string)}
-        title="Facet the table by semester, parsed from the program reference. Defaults to the current semester."
+        title="Facet the table by semester, parsed from the program reference. Defaults to the current semester, or to a linked program's."
       />
       <Dropdown
         value={typeFilter}
@@ -227,6 +259,11 @@ export default function ProgramsPage(): JSX.Element {
         <p className="programs-blurb">
           Accepted programs only. Select a program below to edit its administrative parameters.
         </p>
+        {when(linkMissing, () => (
+          <p role="status" className="programs-blurb">
+            The linked program ({linkedId}) is not in this list.
+          </p>
+        ))}
         <DataTable
           value={filteredPrograms}
           dataKey="id"
