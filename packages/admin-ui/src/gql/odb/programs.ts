@@ -4,7 +4,7 @@
  * where each field lives in the schema.
  */
 import { useMutation, useQuery } from '@apollo/client/react';
-import { parseNumber } from '@gemini-hlsw/lucuma-common-ui';
+import { parseNumber, useAllPages } from '@gemini-hlsw/lucuma-common-ui';
 
 import type { Allocation, Program } from '../types';
 import { graphql } from './gen';
@@ -93,20 +93,23 @@ export const PROGRAM_ITEM_FRAGMENT = graphql(`
 `);
 
 export const PROGRAMS_QUERY = graphql(`
-  query AdminPrograms {
-    programs(WHERE: { proposalStatus: { EQ: ACCEPTED } }, LIMIT: 200) {
+  query AdminPrograms($offset: ProgramId) {
+    programs(WHERE: { proposalStatus: { EQ: ACCEPTED } }, OFFSET_AT: $offset) {
       matches {
         ...ProgramItem
       }
+      hasMore
     }
   }
 `);
 
 /** The accepted-programs list — cached rows render immediately, refreshed in
  *  background. Saving is multi-step, so pages refetch() once at the end
- *  rather than per mutation. */
+ *  rather than per mutation. Follows `hasMore` to the last page (`useAllPages`),
+ *  as the other lists do: a single capped read dropped the newest programs. */
 export function usePrograms() {
-  return useQuery(PROGRAMS_QUERY, { fetchPolicy: 'cache-and-network' });
+  const result = useQuery(PROGRAMS_QUERY, { variables: { offset: null }, fetchPolicy: 'cache-and-network' });
+  return useAllPages(result, 'programs');
 }
 
 const CONTACT_SCIENTIST_ROLES = new Set(['SUPPORT_PRIMARY', 'SUPPORT_SECONDARY']);

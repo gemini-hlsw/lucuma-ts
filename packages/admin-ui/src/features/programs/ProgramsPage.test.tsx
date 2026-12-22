@@ -1,5 +1,7 @@
 import type { MockLink } from '@apollo/client/testing';
 import { fakeJwt, type MockedResponseOf, standardUser } from '@gemini-hlsw/lucuma-common-ui/testing';
+import type { JSX } from 'react';
+import { Link, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -80,8 +82,8 @@ const queueProgram = (): ProgramItemFragment => ({
 });
 
 const matchesMock = (...matches: ProgramItemFragment[]): MockedResponseOf<typeof PROGRAMS_QUERY> => ({
-  request: { query: PROGRAMS_QUERY },
-  result: { data: { programs: { __typename: 'ProgramSelectResult', matches } } },
+  request: { query: PROGRAMS_QUERY, variables: { offset: null } },
+  result: { data: { programs: { __typename: 'ProgramSelectResult', matches, hasMore: false } } },
   maxUsageCount: Number.POSITIVE_INFINITY,
 });
 
@@ -90,6 +92,13 @@ const queueMock = (): MockedResponseOf<typeof PROGRAMS_QUERY> => matchesMock(que
 
 const renderPage = (...mocks: MockLink.MockedResponse[]) =>
   renderWithContext(<ProgramsPage />, { token: STAFF_TOKEN, mocks: [emptyRoster(), ...mocks] });
+
+const renderLinked = (programId: string, ...mocks: MockLink.MockedResponse[]) =>
+  renderWithContext(<ProgramsPage />, {
+    token: STAFF_TOKEN,
+    route: `/programs?program=${programId}`,
+    mocks: [emptyRoster(), ...mocks],
+  });
 
 /** Records whether the proposal-type mutation went out at all. Sending it on a
  *  Director's Time program is the bug: the input is a oneOf, so the block
@@ -131,6 +140,182 @@ describe(ProgramsPage, () => {
     await expect
       .element(screen.getByRole('link', { name: REFERENCE }))
       .toHaveAttribute('href', exploreProgramUrl(REFERENCE));
+  });
+
+  describe('linked from another app', () => {
+    const second: ProgramItemFragment = {
+      ...queueProgram(),
+      reference: { __typename: 'ScienceProgramReference', label: SECOND_REFERENCE },
+    };
+    const older: ProgramItemFragment = {
+      ...queueProgram(),
+      reference: { __typename: 'ScienceProgramReference', label: 'G-2019A-0001-Q' },
+    };
+    /** One page of the list walk: the ODB caps each page, so the newest programs arrive last, and OFFSET_AT
+     *  repeats the cursor row. */
+    const pageMock = (
+      offset: string | null,
+      hasMore: boolean,
+      ...matches: ProgramItemFragment[]
+    ): MockedResponseOf<typeof PROGRAMS_QUERY> => ({
+      request: { query: PROGRAMS_QUERY, variables: { offset } },
+      result: { data: { programs: { __typename: 'ProgramSelectResult', matches, hasMore } } },
+      maxUsageCount: Number.POSITIVE_INFINITY,
+    });
+    const semesterFacet = (screen: Awaited<ReturnType<typeof renderLinked>>) =>
+      screen.container.querySelector<HTMLElement>('.p-dropdown')!;
+
+    it('selects the program the link names, not the first row', async () => {
+      const screen = await renderLinked('p-1533', matchesMock(directorsTimeProgram(), second));
+      await expect.element(screen.getByText(`Selected Program · ${SECOND_REFERENCE}`)).toBeVisible();
+      await expect
+        .element(screen.getByRole('row', { name: new RegExp(SECOND_REFERENCE) }))
+        .toHaveAttribute('aria-selected', 'true');
+      await expect.element(screen.getByText(/is not in this list/)).not.toBeInTheDocument();
+    });
+
+    it('lets the user pick another program after following a link', async () => {
+      const screen = await renderLinked('p-1533', matchesMock(directorsTimeProgram(), second));
+      await expect.element(screen.getByText(`Selected Program · ${SECOND_REFERENCE}`)).toBeVisible();
+      await userEvent.click(screen.getByRole('row', { name: new RegExp(REFERENCE) }));
+      await expect.element(screen.getByText(`Selected Program · ${REFERENCE}`)).toBeVisible();
+    });
+
+    it('keeps the linked program when the Programs rail link drops the query', async () => {
+      // The rail's NavLink goes to bare /programs on the same route, so the page stays mounted.
+      function Rail(): JSX.Element {
+        const { search } = useLocation();
+        return <Link to="/programs">{`Programs rail${search}`}</Link>;
+      }
+      const screen = await renderWithContext(
+        <>
+          <Rail />
+          <ProgramsPage />
+        </>,
+        {
+          token: STAFF_TOKEN,
+          route: '/programs?program=p-1533',
+          mocks: [emptyRoster(), matchesMock(directorsTimeProgram(), older)],
+        },
+      );
+      await expect.element(screen.getByText('Selected Program · G-2019A-0001-Q')).toBeVisible();
+      await userEvent.click(screen.getByRole('link', { name: 'Programs rail?program=p-1533' }));
+      await expect.element(screen.getByRole('link', { name: 'Programs rail', exact: true })).toBeVisible();
+      await expect.element(screen.getByText('Selected Program · G-2019A-0001-Q')).toBeVisible();
+      await expect.element(screen.getByRole('cell', { name: 'G-2019A-0001-Q' })).toBeVisible();
+    });
+
+    it('shows a linked program from another semester instead of filtering it out', async () => {
+      const screen = await renderLinked('p-1533', matchesMock(directorsTimeProgram(), older));
+      await expect.element(screen.getByText('Selected Program · G-2019A-0001-Q')).toBeVisible();
+    });
+
+    it("lets the user's own semester choice override the linked program's", async () => {
+      const screen = await renderLinked('p-1533', matchesMock(directorsTimeProgram(), older));
+      await expect.element(screen.getByText('Selected Program · G-2019A-0001-Q')).toBeVisible();
+      await userEvent.click(semesterFacet(screen).querySelector('.p-dropdown-trigger')!);
+      await userEvent.click(screen.getByRole('option', { name: currentSemester() }));
+      await expect.element(screen.getByRole('cell', { name: REFERENCE })).toBeVisible();
+      await expect.element(screen.getByRole('cell', { name: 'G-2019A-0001-Q' })).not.toBeInTheDocument();
+    });
+
+    it('widens to all semesters for a linked program whose reference names none', async () => {
+      const unreferenced: ProgramItemFragment = { ...queueProgram(), reference: null };
+      const screen = await renderLinked('p-1533', matchesMock(directorsTimeProgram(), unreferenced));
+      await expect.element(screen.getByText('Selected Program · p-1533')).toBeVisible();
+      await expect
+        .element(semesterFacet(screen).querySelector<HTMLElement>('.p-dropdown-label'))
+        .toHaveTextContent('All semesters');
+    });
+
+    it('finds a linked program on a later page of the list', async () => {
+      const screen = await renderLinked(
+        'p-1533',
+        pageMock(null, true, directorsTimeProgram()),
+        pageMock('p-1532', false, directorsTimeProgram(), second),
+      );
+      await expect.element(screen.getByText(`Selected Program · ${SECOND_REFERENCE}`)).toBeVisible();
+    });
+
+    it('opens no other program while the linked one has not arrived', async () => {
+      const screen = await renderLinked('p-1533', pageMock(null, true, directorsTimeProgram()), {
+        ...pageMock('p-1532', false, directorsTimeProgram(), second),
+        delay: Number.POSITIVE_INFINITY,
+      });
+      await expect.element(screen.getByRole('cell', { name: REFERENCE })).toBeVisible();
+      await expect.element(screen.getByText(/Selected Program/)).not.toBeInTheDocument();
+    });
+
+    it('opens no unchosen program when the linked one arrives and its semester hides the picked row', async () => {
+      // The user picks a row from the first page; the linked program then arrives from another semester, the
+      // facet follows it, and the picked row is filtered away. Nothing may stand in for it.
+      const sameSemester: ProgramItemFragment = {
+        ...queueProgram(),
+        id: 'p-1534',
+        reference: { __typename: 'ScienceProgramReference', label: 'G-2019A-0002-Q' },
+      };
+      const linkedOlder: ProgramItemFragment = { ...older, id: 'p-1535' };
+      const laterPage = Promise.withResolvers<undefined>();
+      let requests = 0;
+      const screen = await renderWithContext(<ProgramsPage />, {
+        token: STAFF_TOKEN,
+        route: '/programs?program=p-1535',
+        hold: { AdminPrograms: () => (requests++ === 0 ? undefined : laterPage.promise) },
+        mocks: [
+          emptyRoster(),
+          pageMock(null, true, directorsTimeProgram()),
+          pageMock('p-1532', false, directorsTimeProgram(), sameSemester, linkedOlder),
+        ],
+      });
+      await userEvent.click(screen.getByRole('row', { name: new RegExp(REFERENCE) }));
+      await expect.element(screen.getByText(`Selected Program · ${REFERENCE}`)).toBeVisible();
+      laterPage.resolve(undefined);
+      await expect.element(screen.getByRole('cell', { name: 'G-2019A-0002-Q' })).toBeVisible();
+      await expect.element(screen.getByText(/Selected Program/)).not.toBeInTheDocument();
+    });
+
+    it('says so when the linked program is not in the list, and opens no other in its place', async () => {
+      const screen = await renderLinked('p-unlisted', matchesMock(directorsTimeProgram(), second));
+      await expect.element(screen.getByText(/The linked program \(p-unlisted\) is not in this list\./)).toBeVisible();
+      await expect.element(screen.getByText(/Selected Program/)).not.toBeInTheDocument();
+    });
+
+    it('does not call a link missing while the list is still loading', async () => {
+      const screen = await renderLinked('p-1533', { ...matchesMock(), delay: Number.POSITIVE_INFINITY });
+      await expect.element(screen.getByText('Loading programs…')).toBeVisible();
+      await expect.element(screen.getByText(/is not in this list/)).not.toBeInTheDocument();
+    });
+
+    it('does not call a link missing when the list could not be read to the end', async () => {
+      const screen = await renderLinked('p-1533', pageMock(null, true, directorsTimeProgram()), {
+        request: { query: PROGRAMS_QUERY, variables: { offset: 'p-1532' } },
+        error: new Error('page refused'),
+      });
+      await expect.element(screen.getByText('List incomplete')).toBeVisible();
+      await expect.element(screen.getByText(/is not in this list/)).not.toBeInTheDocument();
+    });
+
+    it('does not call a link missing when the list failed to load', async () => {
+      const screen = await renderLinked('p-1533', {
+        request: { query: PROGRAMS_QUERY, variables: { offset: null } },
+        error: new Error('list refused'),
+      });
+      await expect.element(screen.getByText(/list refused/).first()).toBeVisible();
+      await expect.element(screen.getByText(/is not in this list/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['there is no link', '/programs'],
+      ['the link is empty', '/programs?program='],
+    ])('starts on the first program, with no notice, when %s', async (_, route) => {
+      const screen = await renderWithContext(<ProgramsPage />, {
+        token: STAFF_TOKEN,
+        route,
+        mocks: [emptyRoster(), matchesMock(directorsTimeProgram(), second)],
+      });
+      await expect.element(screen.getByText(`Selected Program · ${REFERENCE}`)).toBeVisible();
+      await expect.element(screen.getByText(/is not in this list/)).not.toBeInTheDocument();
+    });
   });
 
   it('makes the proposal-type fields read-only on a Directors Time program', async () => {
