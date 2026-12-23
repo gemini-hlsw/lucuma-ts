@@ -4,7 +4,7 @@
  * token can see.
  */
 import { useMutation, useQuery } from '@apollo/client/react';
-import { parseNumber, useAllPages, when } from '@gemini-hlsw/lucuma-common-ui';
+import { useAllPages, when } from '@gemini-hlsw/lucuma-common-ui';
 import { proposalSemester } from '@gemini-hlsw/lucuma-core';
 
 import { NO_SEMESTER } from '@/lib/semester';
@@ -12,7 +12,7 @@ import { NO_SEMESTER } from '@/lib/semester';
 import type { Proposal, SpecialProposalType } from '../types';
 import { graphql } from './gen';
 import type { ProposalItemFragment, ScienceSubtype } from './gen/graphql';
-import { isScienceObservation, mapObservationRow, telluricGroupHours } from './shared';
+import { isScienceObservation, mapObservationRow, settledHours, telluricGroupHours } from './shared';
 
 /** One special-type proposal's program row: who proposed what, with the
  *  observations and telluric groups whose estimates the Time column sums. */
@@ -53,17 +53,18 @@ export const PROPOSAL_ITEM_FRAGMENT = graphql(`
       gemini {
         scienceSubtype
       }
-    }
-    # The program's time, which counts an OR group once where a sum of its
-    # observations counts each (sc-11161). The maximum is Explore's "Prog. Time".
-    # Only a READY estimate is used: the default is saved on accept, so a stale one
-    # would outlive the recalculation.
-    timeEstimateRange {
-      calculationState
-      value {
-        maximum {
-          program {
-            hours
+      # The request set by the PI or staff, else the program's time estimate, which
+      # counts an OR group once where a sum of its observations counts each
+      # (sc-11161). The estimate's maximum is Explore's "Prog. Time". Only a READY
+      # one is used: the default is saved on accept, so a stale one would outlive
+      # the recalculation.
+      timeRequest {
+        calculationState
+        value {
+          maximum {
+            program {
+              hours
+            }
           }
         }
       }
@@ -154,11 +155,7 @@ export function mapProposals(programs: readonly ProposalItemFragment[]): Proposa
         ({ geminiPartner }) => geminiPartner,
         () => null,
       ),
-      programHours: when(
-        p.timeEstimateRange?.calculationState === 'READY' && p.timeEstimateRange.value,
-        ({ maximum }) => parseNumber(maximum.program.hours) ?? null,
-        () => null,
-      ),
+      requestedHours: settledHours(p.proposal.timeRequest),
       observations: p.observations.matches.filter(isScienceObservation).map((o) => mapObservationRow(o, groupHours)),
     });
   }

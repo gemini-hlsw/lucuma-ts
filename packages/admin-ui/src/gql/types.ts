@@ -449,8 +449,9 @@ export interface Proposal {
   readonly activePeriod: { readonly start: string; readonly end: string } | null;
   /** The PI's Gemini partner; null for an exchange partner, no partner or none set. */
   readonly piPartner: Partner | null;
-  /** The program's time in hours (its estimate's maximum); null until the ODB can calculate it. */
-  readonly programHours: number | null;
+  /** The time the proposal asks for, in hours: its explicit request, else the maximum of the program's
+   *  estimate; null while the ODB has no up-to-date figure. */
+  readonly requestedHours: number | null;
   readonly observations: readonly ObservationRow[];
 }
 

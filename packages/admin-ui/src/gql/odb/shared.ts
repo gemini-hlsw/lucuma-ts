@@ -1,5 +1,5 @@
 /** Selections and mapping helpers shared by more than one view. */
-import { isNotNullish, isNullish, parseNumber, when } from '@gemini-hlsw/lucuma-common-ui';
+import { isNotNullish, isNullish, parseNumber, roundToNumber, when } from '@gemini-hlsw/lucuma-common-ui';
 import {
   cloudExtinctionPercentile,
   formatDec as formatDecDecimals,
@@ -17,26 +17,10 @@ import type {
   ImageQualityPreset,
   ObservationItemFragment,
   ObservingModeType,
+  ProposalItemFragment,
   SkyBackground,
   WaterVapor,
 } from './gen/graphql';
-
-/** Built once: constructing a formatter costs some forty times a format, and
- *  this runs per observation row and per allocation. Common-ui's `round` builds
- *  one per call, and throws on an `undefined` that slips past `parseNumber`. */
-const HUNDREDTHS_FORMAT = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  useGrouping: false,
-});
-
-/** Hours to the hundredth, the precision every time in Admin is shown and
- *  edited at (sc-11161). Rounded in decimal, half up, as the grid formats them:
- *  1.005 h (3618 s) is 1.01, where `Math.round(hours * 100)` gives 1.00 because
- *  1.005 is a hair under in binary. */
-export function roundHours(hours: number): number {
-  return Number(HUNDREDTHS_FORMAT.format(hours));
-}
 
 /** ODB instrument enum (e.g. `GMOS_NORTH`) → the display label used across
  *  Programs/CfP/Proposals/Change Requests. Unknown values (a future enum
@@ -330,7 +314,7 @@ export function mapObservationRow(
     instrument,
     config: modeSuffix ? `${instrument}, ${modeSuffix}` : instrument,
     conditions: formatConditions(o.constraintSet),
-    hours: roundHours(hours),
+    hours: roundToNumber(hours, 2),
     windows: mapTimingWindows(o.schedulingConstraints.timingWindows),
   };
 }
@@ -345,6 +329,7 @@ export const GROUP_ELEMENT_FRAGMENT = graphql(`
       system
       calibrationRoles
       timeEstimateRange {
+        calculationState
         value {
           maximum {
             program {
@@ -357,17 +342,29 @@ export const GROUP_ELEMENT_FRAGMENT = graphql(`
   }
 `);
 
+type ProposalEstimate = NonNullable<ProposalItemFragment['proposal']>['timeRequest'];
+
+/** An estimate's maximum program time in hours, or null unless it is READY: a value still being
+ *  recalculated is out of date. */
+export function settledHours(estimate: ProposalEstimate): number | null {
+  return when(
+    estimate?.calculationState === 'READY' && estimate.value,
+    ({ maximum }) => parseNumber(maximum.program.hours) ?? null,
+    () => null,
+  );
+}
+
 /** Map each system telluric-standard group's id to its combined science+telluric
  *  program-time estimate (sc-9598). A science observation in one of these groups
  *  shows this total as its "Time"; observations elsewhere use their own digest.
- *  Groups without a settled estimate (calculation pending) are omitted, so those
- *  rows fall back to the observation's own estimate. */
+ *  Groups without a settled estimate (missing or being recalculated) are omitted, so
+ *  those rows fall back to the observation's own estimate. */
 export function telluricGroupHours(elements: readonly GroupElementItemFragment[]): ReadonlyMap<string, number> {
   const byGroup = new Map<string, number>();
   for (const { group } of elements) {
     if (group === null || !group.system || !group.calibrationRoles.includes('TELLURIC')) continue;
-    const hours = group.timeEstimateRange?.value?.maximum.program.hours;
-    if (hours !== undefined) byGroup.set(group.id, parseNumber(hours));
+    const hours = settledHours(group.timeEstimateRange);
+    if (hours !== null) byGroup.set(group.id, hours);
   }
   return byGroup;
 }

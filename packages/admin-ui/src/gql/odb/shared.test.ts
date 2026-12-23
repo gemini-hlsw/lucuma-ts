@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { executionDigest, timeEstimateRange } from '@/test/factories';
 
-import type { GroupElementItemFragment, ObservationItemFragment } from './gen/graphql';
+import type { CalculationState, GroupElementItemFragment, ObservationItemFragment } from './gen/graphql';
 import {
   formatConditions,
   formatDec,
@@ -174,6 +174,7 @@ describe(telluricGroupHours, () => {
     system: boolean,
     roles: readonly ('TELLURIC' | 'TWILIGHT')[],
     hours: number | null,
+    state?: CalculationState,
   ): GroupElementItemFragment => ({
     __typename: 'GroupElement',
     group: {
@@ -181,7 +182,7 @@ describe(telluricGroupHours, () => {
       id,
       system,
       calibrationRoles: [...roles],
-      timeEstimateRange: timeEstimateRange(hours),
+      timeEstimateRange: timeEstimateRange(hours, state),
     },
   });
 
@@ -191,6 +192,7 @@ describe(telluricGroupHours, () => {
       groupElement('g-user', false, ['TELLURIC'], 0.9), // user group — ignored
       groupElement('g-twi', true, ['TWILIGHT'], 0.1), // not telluric — ignored
       groupElement('g-pending', true, ['TELLURIC'], null), // no estimate yet — omitted
+      groupElement('g-stale', true, ['TELLURIC'], 0.7, 'CALCULATING'), // being recalculated — omitted
       { __typename: 'GroupElement', group: null }, // an observation element — skipped
     ]);
     expect(map).toEqual(new Map([['g-tel', 0.53]]));

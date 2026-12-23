@@ -91,7 +91,7 @@ describe(mapPrograms, () => {
     expect(p?.resourceLimit).toBe(1);
   });
 
-  it('keeps an allocation to the hundredth (sc-11161)', () => {
+  it('keeps the exact hours of an allocation, so a save does not round them (sc-11161)', () => {
     const [p] = mapPrograms([
       program({
         allocations: [
@@ -104,7 +104,7 @@ describe(mapPrograms, () => {
         ],
       }),
     ]);
-    expect(p?.allocations).toEqual([{ category: 'US', scienceBand: 'BAND1', hours: 1.23 }]);
+    expect(p?.allocations).toEqual([{ category: 'US', scienceBand: 'BAND1', hours: 1.234 }]);
   });
 
   it('projects a Queue program, reading contact scientists from SUPPORT roles and thesis from ProgramUser', () => {

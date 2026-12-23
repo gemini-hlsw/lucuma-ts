@@ -5,6 +5,8 @@ import { observationItem, timeEstimateRange } from '@/test/factories';
 import type { GroupElementItemFragment, ProposalItemFragment } from './gen/graphql';
 import { mapProposals } from './proposals';
 
+type TimeRequest = NonNullable<ProposalItemFragment['proposal']>['timeRequest'];
+
 function specialProgram(overrides: Partial<ProposalItemFragment>): ProposalItemFragment {
   return {
     __typename: 'Program',
@@ -31,13 +33,18 @@ function specialProgram(overrides: Partial<ProposalItemFragment>): ProposalItemF
         active: { __typename: 'DateInterval', start: '2027-08-01', end: '2028-01-31' },
       },
       gemini: { __typename: 'DirectorsTime', scienceSubtype: 'DIRECTORS_TIME' },
+      timeRequest: null,
     },
-    timeEstimateRange: null,
     observations: { __typename: 'ObservationSelectResult', matches: [] },
     allGroupElements: [],
     ...overrides,
   };
 }
+
+const requesting = (timeRequest: TimeRequest, overrides: Partial<ProposalItemFragment> = {}) => {
+  const base = specialProgram(overrides);
+  return { ...base, proposal: { ...base.proposal!, timeRequest } };
+};
 
 describe(mapProposals, () => {
   it('projects only special-subtype proposals, with abstract + observation rows', () => {
@@ -61,6 +68,7 @@ describe(mapProposals, () => {
           reference: null,
           call: null,
           gemini: { __typename: 'Queue', scienceSubtype: 'QUEUE' },
+          timeRequest: null,
         },
       }),
     ]);
@@ -103,6 +111,7 @@ describe(mapProposals, () => {
           reference: null,
           call: null,
           gemini: { __typename: 'PoorWeather', scienceSubtype: 'POOR_WEATHER' },
+          timeRequest: null,
         },
       }),
     ]);
@@ -133,28 +142,25 @@ describe(mapProposals, () => {
     expect(p?.observations[0]).toMatchObject({ id: 'o-sci', hours: 0.53 });
   });
 
-  it("takes the program's time from its estimate, not the observations' sum (sc-11161)", () => {
+  it("takes the requested time from the proposal, not the observations' sum (sc-11161)", () => {
     // Two 0.62h observations in an OR group: the program needs one, 0.62h.
     const [p] = mapProposals([
-      specialProgram({
-        timeEstimateRange: timeEstimateRange(0.6166),
+      requesting(timeEstimateRange(0.6166), {
         observations: {
           __typename: 'ObservationSelectResult',
           matches: [observationItem('o-1', 'M31', 0.6166), observationItem('o-2', 'M31', 0.6166)],
         },
       }),
     ]);
-    expect(p?.programHours).toBe(0.6166);
+    expect(p?.requestedHours).toBe(0.6166);
     expect(p?.observations.map((o) => o.hours)).toEqual([0.62, 0.62]);
   });
 
-  it('has no program time while the ODB cannot calculate one', () => {
-    expect(mapProposals([specialProgram({ timeEstimateRange: null })])[0]?.programHours).toBeNull();
+  it('has no requested time while the ODB cannot calculate one', () => {
+    expect(mapProposals([requesting(null)])[0]?.requestedHours).toBeNull();
   });
 
-  it.each(['PENDING', 'CALCULATING', 'RETRY'] as const)('has no program time while its estimate is %s', (state) => {
-    expect(
-      mapProposals([specialProgram({ timeEstimateRange: timeEstimateRange(1.5, state) })])[0]?.programHours,
-    ).toBeNull();
+  it.each(['PENDING', 'CALCULATING', 'RETRY'] as const)('has no requested time while its estimate is %s', (state) => {
+    expect(mapProposals([requesting(timeEstimateRange(1.5, state))])[0]?.requestedHours).toBeNull();
   });
 });

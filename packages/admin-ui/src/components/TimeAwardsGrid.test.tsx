@@ -1,5 +1,5 @@
 import { type JSX, useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import type { Allocation } from '@/gql/types';
@@ -38,6 +38,30 @@ describe(TimeAwardsGrid, () => {
     await expect.poll(() => screen.getByRole('cell', { name: '1.24', exact: true }).all().length).toBe(2);
     // Canada's band-1 cell (named by its input) and its row total.
     await expect.poll(() => screen.getByRole('cell', { name: '0.01', exact: true }).all().length).toBe(2);
+  });
+
+  it('totals a half hundredth as its cell shows it (sc-11161)', async () => {
+    const screen = await renderWithContext(
+      <Harness initial={[{ category: 'US', scienceBand: 'BAND1', hours: 1.285 }]} />,
+    );
+    await expect.element(screen.getByRole('spinbutton').first()).toHaveValue('1.29');
+    // The row's, the band's and the grand total; toFixed(2) gives 1.28.
+    await expect.poll(() => screen.getByRole('cell', { name: '1.29', exact: true }).all().length).toBe(3);
+  });
+
+  it('leaves an exact value alone when its cell is only visited (sc-11161)', async () => {
+    const onChange = vi.fn();
+    const screen = await renderWithContext(
+      <TimeAwardsGrid allocations={[{ category: 'US', scienceBand: 'BAND1', hours: 1.285 }]} onChange={onChange} />,
+    );
+    const cells = screen.getByRole('spinbutton');
+    await userEvent.click(cells.first());
+    await userEvent.tab();
+    await expect.element(cells.nth(1)).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.fill(cells.first(), '2');
+    await userEvent.tab();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([{ category: 'US', scienceBand: 'BAND1', hours: 2 }]);
   });
 
   it('offers the non-partner categories and adds a Calibration row (sc-9670)', async () => {

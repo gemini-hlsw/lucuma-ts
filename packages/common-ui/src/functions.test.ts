@@ -6,6 +6,7 @@ import {
   isNullish,
   parseNumber,
   round,
+  roundToNumber,
   when,
 } from './functions.ts';
 
@@ -87,6 +88,24 @@ describe(round, () => {
 
   it('throws for negative decimals', () => {
     expect(() => round(1.2345, -2)).toThrow();
+  });
+
+  it('keeps calls with different options apart', () => {
+    expect(round(1234.567, 2)).toBe('1,234.57');
+    expect(round(1234.567, 2, { useGrouping: false })).toBe('1234.57');
+    expect(round(1234.567, 1)).toBe('1,234.6');
+    expect(round(1234.567, 2)).toBe('1,234.57');
+  });
+});
+
+describe(roundToNumber, () => {
+  it('rounds half up in decimal', () => {
+    expect(roundToNumber(1.005, 2)).toBe(1.01);
+    expect(roundToNumber(1.234, 2)).toBe(1.23);
+  });
+
+  it('keeps a value of a thousand or more whole', () => {
+    expect(roundToNumber(1234.567, 2)).toBe(1234.57);
   });
 });
 

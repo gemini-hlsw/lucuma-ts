@@ -33,12 +33,12 @@ export function executionDigest(hours: number | null): ObservationItemFragment['
   };
 }
 
-/** A program's or group's time estimate whose maximum is `hours` of program
+/** A proposal's time request or a group's time estimate whose maximum is `hours` of program
  *  time, settled unless `calculationState` says otherwise, or null (not calculable). */
 export function timeEstimateRange(
   hours: number | null,
   calculationState: CalculationState = 'READY',
-): ProposalItemFragment['timeEstimateRange'] {
+): NonNullable<ProposalItemFragment['proposal']>['timeRequest'] {
   return hours === null
     ? null
     : {

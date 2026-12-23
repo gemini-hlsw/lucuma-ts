@@ -14,7 +14,6 @@ import type {
   ProgramItemFragment,
   ProgramPropertiesInput,
 } from './gen/graphql';
-import { roundHours } from './shared';
 
 export const PROGRAM_ITEM_FRAGMENT = graphql(`
   fragment ProgramItem on Program {
@@ -398,7 +397,8 @@ export function mapPrograms(matches: readonly ProgramItemFragment[]): Program[] 
         .map((a) => ({
           category: a.category,
           scienceBand: a.scienceBand,
-          hours: roundHours(parseNumber(a.duration?.hours ?? 0)),
+          // Exact: the grid shows hundredths, and a save sends every cell back.
+          hours: parseNumber(a.duration?.hours ?? 0),
         })),
     };
   });
