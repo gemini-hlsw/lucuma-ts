@@ -1,7 +1,12 @@
+import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { type JSX, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
+import { CONFLICTS_QUERY, similarModeTypes } from '@/gql/odb/conflicts';
+import type { ObservationRow } from '@/gql/types';
+import { currentObservingNight } from '@/lib/semester';
+import { observation, snapshot, storedMock } from '@/test/archiveDuplications';
 import { renderWithContext } from '@/test/render';
 
 import { type Decision, type ReviewItem, ReviewView } from './ReviewView';
@@ -21,8 +26,10 @@ function Harness({
   onResolve,
   resolveBlocked,
   unlocked = false,
+  list = items,
 }: {
   readonly onResolve: (item: Item) => Promise<boolean>;
+  readonly list?: readonly Item[];
   readonly resolveBlocked?: (decision: Decision) => string | null;
   readonly unlocked?: boolean;
 }): JSX.Element {
@@ -35,8 +42,8 @@ function Harness({
         title="Things"
         blurb="Review the things."
         badge={null}
-        items={items}
-        selected={items.find((i) => i.id === selectedId) ?? null}
+        items={list}
+        selected={list.find((i) => i.id === selectedId) ?? null}
         onSelect={(id) => setSelectedId(id ?? '')}
         columns={[{ header: 'Name', value: (i) => i.name }]}
         renderDetail={() => null}
@@ -50,6 +57,7 @@ function Harness({
           return ok;
         }}
         resolveBlocked={resolveBlocked}
+        archiveFrozen={(i) => !i.resolved}
         detailTitle={(i) => `Detail of ${i.name}`}
         noun="thing"
         resolveMutation="resolveThing"
@@ -59,7 +67,62 @@ function Harness({
   );
 }
 
+const observationRow = (id: string): ObservationRow => ({
+  id,
+  target: 'SN 2027abc',
+  ra: '02:39:12',
+  dec: '+10:50:49',
+  raDeg: 39.8,
+  decDeg: 10.8,
+  modeType: 'GMOS_NORTH_LONG_SLIT',
+  instrument: 'GMOS-N',
+  config: 'GMOS-N, LongSlit',
+  conditions: 'IQ<0.8″ / CC70 / SB80 / WV80',
+  hours: 1,
+  windows: [],
+});
+
+const emptyConflicts = (): MockedResponseOf<typeof CONFLICTS_QUERY> => ({
+  request: {
+    query: CONFLICTS_QUERY,
+    variables: {
+      modeTypes: [...similarModeTypes('GMOS_NORTH_LONG_SLIT')].sort(),
+      today: currentObservingNight(),
+    },
+  },
+  maxUsageCount: Infinity,
+  result: {
+    data: {
+      configurationRequests: { __typename: 'ConfigurationRequestSelectResult', matches: [] },
+      observations: { __typename: 'ObservationSelectResult', matches: [] },
+    },
+  },
+});
+
 describe(ReviewView, () => {
+  it('checks the selected item’s observations against the archive, read-only until it is resolved', async () => {
+    const pending = await renderWithContext(
+      <Harness
+        onResolve={vi.fn()}
+        list={[{ id: 'a', name: 'First', resolved: false, observations: [observationRow('o-5')] }]}
+      />,
+      { mocks: [emptyConflicts(), storedMock(['o-5'], [observation('o-5', snapshot('NOT_CHECKED'))])] },
+    );
+    await expect.element(pending.getByText('1 observation was not searched before submission.')).toBeInTheDocument();
+    await expect.element(pending.getByRole('button', { name: 'Search the archive' })).not.toBeInTheDocument();
+  });
+
+  it('offers a re-run once the item is resolved', async () => {
+    const accepted = await renderWithContext(
+      <Harness
+        onResolve={vi.fn()}
+        list={[{ id: 'a', name: 'First', resolved: true, observations: [observationRow('o-5')] }]}
+      />,
+      { mocks: [emptyConflicts(), storedMock(['o-5'], [observation('o-5', snapshot('NOT_CHECKED'))])] },
+    );
+    await expect.element(accepted.getByRole('button', { name: 'Search the archive' })).toBeInTheDocument();
+  });
+
   it('seeds the response on a decision and clears it when the selection moves', async () => {
     const screen = await renderWithContext(<Harness onResolve={vi.fn().mockResolvedValue(true)} />);
     await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
