@@ -1,39 +1,20 @@
-import type { MockedResponseOf } from '@gemini-hlsw/lucuma-common-ui/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { conflictMocks, observationCandidate, requestCandidate } from '@/test/conflicts';
 import { renderWithContext } from '@/test/render';
 
-import { CONFLICTS_QUERY, similarModeTypes, useConflictCandidates } from './conflicts';
+import { type PositionedSource, useConflictCandidates } from './conflicts';
 
-/** Only answers when `today` is exactly this date. */
-const conflictsFor = (today: string): MockedResponseOf<typeof CONFLICTS_QUERY> => ({
-  request: {
-    query: CONFLICTS_QUERY,
-    variables: { modeTypes: [...similarModeTypes('GMOS_SOUTH_LONG_SLIT')].sort(), today },
-  },
-  result: {
-    data: {
-      configurationRequests: {
-        __typename: 'ConfigurationRequestSelectResult',
-        matches: [
-          {
-            __typename: 'ConfigurationRequest',
-            id: 'x-9',
-            status: 'REQUESTED',
-            applicableObservations: [],
-            program: { __typename: 'Program', id: 'p-9', reference: null },
-            configuration: { __typename: 'Configuration', target: null, observingMode: null },
-          },
-        ],
-      },
-      observations: { __typename: 'ObservationSelectResult', matches: [] },
-    },
-  },
-  maxUsageCount: Number.POSITIVE_INFINITY,
-});
+const source: PositionedSource = {
+  id: 'x-125',
+  programId: 'p-1',
+  raDeg: 30,
+  decDeg: -30,
+  modeType: 'GMOS_SOUTH_LONG_SLIT',
+};
 
 function Harness() {
-  const { candidates } = useConflictCandidates([{ modeType: 'GMOS_SOUTH_LONG_SLIT' }]);
+  const { candidates } = useConflictCandidates(source);
   return <span data-testid="candidates">{candidates.map((c) => c.detailLabel).join(' | ')}</span>;
 }
 
@@ -48,8 +29,12 @@ describe(useConflictCandidates, () => {
   });
 
   it('keeps programs that are still active at Gemini North, whatever the browser time zone', async () => {
-    const screen = await renderWithContext(<Harness />, { mocks: [conflictsFor('2026-12-16')] });
+    const answers = {
+      requests: { matches: [requestCandidate({ id: 'x-9', applicableObservations: [] })] },
+      observations: { matches: [observationCandidate({ id: 'o-9' })] },
+    };
+    const screen = await renderWithContext(<Harness />, { mocks: conflictMocks(source, answers, '2026-12-16') });
 
-    await expect.element(screen.getByTestId('candidates')).toHaveTextContent('x-9');
+    await expect.element(screen.getByTestId('candidates')).toHaveTextContent('x-9 | 0001');
   });
 });
