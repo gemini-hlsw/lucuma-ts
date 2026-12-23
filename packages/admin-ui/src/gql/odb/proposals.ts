@@ -12,7 +12,7 @@ import { NO_SEMESTER } from '@/lib/semester';
 import type { Proposal, SpecialProposalType } from '../types';
 import { graphql } from './gen';
 import type { ProposalItemFragment, ScienceSubtype } from './gen/graphql';
-import { isScienceObservation, mapObservationRow, telluricGroupHours } from './shared';
+import { isScienceObservation, mapObservationRow, settledHours, telluricGroupHours } from './shared';
 
 /** One special-type proposal's program row: who proposed what, with the
  *  observations and telluric groups whose estimates the Time column sums. */
@@ -52,6 +52,21 @@ export const PROPOSAL_ITEM_FRAGMENT = graphql(`
       }
       gemini {
         scienceSubtype
+      }
+      # The request set by the PI or staff, else the program's time estimate, which
+      # counts an OR group once where a sum of its observations counts each
+      # (sc-11161). The estimate's maximum is Explore's "Prog. Time". Only a READY
+      # one is used: the default is saved on accept, so a stale one would outlive
+      # the recalculation.
+      timeRequest {
+        calculationState
+        value {
+          maximum {
+            program {
+              hours
+            }
+          }
+        }
       }
     }
     # A special proposal has a handful of observations, never near a page
@@ -140,6 +155,7 @@ export function mapProposals(programs: readonly ProposalItemFragment[]): Proposa
         ({ geminiPartner }) => geminiPartner,
         () => null,
       ),
+      requestedHours: settledHours(p.proposal.timeRequest),
       observations: p.observations.matches.filter(isScienceObservation).map((o) => mapObservationRow(o, groupHours)),
     });
   }

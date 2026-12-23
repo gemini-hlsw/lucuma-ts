@@ -1,6 +1,6 @@
 import './TimeAwardsGrid.css';
 
-import { CirclePlus, CircleXMark, NumberInput, Plus } from '@gemini-hlsw/lucuma-common-ui';
+import { CirclePlus, CircleXMark, NumberInput, Plus, round, roundToNumber } from '@gemini-hlsw/lucuma-common-ui';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { type JSX, useMemo, useState } from 'react';
@@ -40,6 +40,8 @@ export function TimeAwardsGrid({ allocations, onChange }: TimeAwardsGridProps): 
     return allocations.find((a) => a.category === category && a.scienceBand === band)?.hours ?? 0;
   }
   function setHours(category: TimeAccountingCategory, band: ScienceBand, hours: number): void {
+    // Leaving a cell reports the hundredths it shows; that is not an edit of the exact value behind it.
+    if (hours === roundToNumber(hoursFor(category, band), 2)) return;
     // Keep zero-hour cells: dropping them would remove the category's row when
     // its last non-zero cell is cleared. allocationsInput filters zeros out
     // of the mutation instead.
@@ -91,14 +93,14 @@ export function TimeAwardsGrid({ allocations, onChange }: TimeAwardsGridProps): 
                   <NumberInput
                     value={hoursFor(category, b)}
                     min={0}
-                    minFractionDigits={1}
-                    maxFractionDigits={1}
+                    minFractionDigits={2}
+                    maxFractionDigits={2}
                     onValueChange={(e) => setHours(category, b, e.value ?? 0)}
                     inputClassName="awards-cell-input"
                   />
                 </td>
               ))}
-              <td className="awards-total">{rowTotal.toFixed(1)}</td>
+              <td className="awards-total">{round(rowTotal, 2)}</td>
             </tr>
           );
         })}
@@ -146,10 +148,10 @@ export function TimeAwardsGrid({ allocations, onChange }: TimeAwardsGridProps): 
           </td>
           {BANDS.map((b) => (
             <td key={b} className="awards-total">
-              {bandTotal(b).toFixed(1)}
+              {round(bandTotal(b), 2)}
             </td>
           ))}
-          <td className="awards-total">{grandTotal.toFixed(1)}</td>
+          <td className="awards-total">{round(grandTotal, 2)}</td>
         </tr>
       </tfoot>
     </table>

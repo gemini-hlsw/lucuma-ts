@@ -1,9 +1,9 @@
 import { dms2deg, hms2deg } from '@gemini-hlsw/lucuma-core';
 import { describe, expect, it } from 'vitest';
 
-import { executionDigest } from '@/test/factories';
+import { executionDigest, timeEstimateRange } from '@/test/factories';
 
-import type { GroupElementItemFragment, ObservationItemFragment } from './gen/graphql';
+import type { CalculationState, GroupElementItemFragment, ObservationItemFragment } from './gen/graphql';
 import {
   formatConditions,
   formatDec,
@@ -102,8 +102,18 @@ describe(mapObservationRow, () => {
     expect(row.raDeg).toBeNull();
   });
 
-  it('takes its Time from the execution digest, rounded to a tenth of an hour (sc-9598)', () => {
-    expect(mapObservationRow(observation({ execution: executionDigest(1.23456) })).hours).toBe(1.2);
+  it('takes its Time from the execution digest, rounded to a hundredth of an hour (sc-9598, sc-11161)', () => {
+    expect(mapObservationRow(observation({ execution: executionDigest(1.23456) })).hours).toBe(1.23);
+  });
+
+  it('rounds half a hundredth up, as the grid shows it (sc-11161)', () => {
+    // 3618 s is 1.005 h, stored a hair under in binary: Math.round(hours * 100) gives 1.
+    expect(mapObservationRow(observation({ execution: executionDigest(1.005) })).hours).toBe(1.01);
+  });
+
+  it('keeps a time of a thousand hours or more whole (sc-11161)', () => {
+    // Grouped as "1,234.57", it would not read back as a number.
+    expect(mapObservationRow(observation({ execution: executionDigest(1234.567) })).hours).toBe(1234.57);
   });
 
   it('shows 0 hours when the digest is unavailable (calculation pending or failed) (sc-9598)', () => {
@@ -154,7 +164,7 @@ describe(mapObservationRow, () => {
       observation({ groupId: 'g-1', execution: executionDigest(0.27) }),
       new Map([['g-1', 0.53]]),
     );
-    expect(row.hours).toBe(0.5);
+    expect(row.hours).toBe(0.53);
   });
 });
 
@@ -164,6 +174,7 @@ describe(telluricGroupHours, () => {
     system: boolean,
     roles: readonly ('TELLURIC' | 'TWILIGHT')[],
     hours: number | null,
+    state?: CalculationState,
   ): GroupElementItemFragment => ({
     __typename: 'GroupElement',
     group: {
@@ -171,16 +182,7 @@ describe(telluricGroupHours, () => {
       id,
       system,
       calibrationRoles: [...roles],
-      timeEstimateRange:
-        hours === null
-          ? null
-          : {
-              __typename: 'CalculatedCategorizedTimeRange',
-              value: {
-                __typename: 'CategorizedTimeRange',
-                maximum: { __typename: 'CategorizedTime', program: { __typename: 'TimeSpan', hours } },
-              },
-            },
+      timeEstimateRange: timeEstimateRange(hours, state),
     },
   });
 
@@ -190,6 +192,7 @@ describe(telluricGroupHours, () => {
       groupElement('g-user', false, ['TELLURIC'], 0.9), // user group — ignored
       groupElement('g-twi', true, ['TWILIGHT'], 0.1), // not telluric — ignored
       groupElement('g-pending', true, ['TELLURIC'], null), // no estimate yet — omitted
+      groupElement('g-stale', true, ['TELLURIC'], 0.7, 'CALCULATING'), // being recalculated — omitted
       { __typename: 'GroupElement', group: null }, // an observation element — skipped
     ]);
     expect(map).toEqual(new Map([['g-tel', 0.53]]));

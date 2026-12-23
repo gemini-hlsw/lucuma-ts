@@ -3,6 +3,7 @@ import { fakeJwt, type MockedResponseOf, standardUser } from '@gemini-hlsw/lucum
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
+import { RefreshButton } from '@/components/layout/RefreshButton';
 import {
   PROGRAM_CONFIGURATION_REQUESTS_QUERY,
   PROGRAM_OBSERVATIONS_QUERY,
@@ -25,7 +26,7 @@ import {
 import { PROPOSALS_QUERY, SET_PROPOSAL_STATUS_MUTATION } from '@/gql/odb/proposals';
 import { USERS_QUERY } from '@/gql/sso/roster';
 import { exploreProgramUrl } from '@/lib/explore';
-import { configurationRequest, emptyRoster, observationItem } from '@/test/factories';
+import { configurationRequest, emptyRoster, observationItem, timeEstimateRange } from '@/test/factories';
 import { renderWithContext } from '@/test/render';
 import { boxOf, rowBoxes, ticks } from '@/test/requestTable';
 
@@ -65,6 +66,7 @@ const program = (id: string, reference: string, status: Status): ProposalItemFra
     reference: { __typename: 'ProposalReference' as const, label: reference },
     call: null,
     gemini: { __typename: 'DirectorsTime' as const, scienceSubtype: 'DIRECTORS_TIME' as const },
+    timeRequest: timeEstimateRange(0),
   },
   observations: { __typename: 'ObservationSelectResult' as const, matches: [] },
   allGroupElements: [],
@@ -860,11 +862,13 @@ describe(ProposalsPage, () => {
   });
 
   describe('the default award — sc-11159, sc-11161', () => {
-    /** A submitted proposal of `type` under a call active over 2027B, one observation per `hours`. */
+    /** A submitted proposal of `type` under a call active over 2027B whose
+     *  requested time is `hours`, with two observations of that time each, as in
+     *  an OR group: a sum of them is never the default. */
     const proposal = (
       type: 'DIRECTORS_TIME' | 'POOR_WEATHER',
       pi: ProposalItemFragment['pi'],
-      hours: readonly number[] = [1.5],
+      hours: number | null = 1.5,
     ) => {
       const base = program('p-1', 'G-2027B-0042', 'SUBMITTED');
       return proposalsMock('SUBMITTED', false, {
@@ -882,10 +886,11 @@ describe(ProposalsPage, () => {
             type === 'DIRECTORS_TIME'
               ? { __typename: 'DirectorsTime', scienceSubtype: 'DIRECTORS_TIME' }
               : { __typename: 'PoorWeather', scienceSubtype: 'POOR_WEATHER' },
+          timeRequest: timeEstimateRange(hours),
         },
         observations: {
           __typename: 'ObservationSelectResult',
-          matches: hours.map((h, i) => observationItem(`o-${i}`, 'SN 2027abc', h)),
+          matches: [observationItem('o-0', 'SN 2027abc', hours), observationItem('o-1', 'SN 2027abc', hours)],
         },
       });
     };
@@ -930,6 +935,7 @@ describe(ProposalsPage, () => {
         allocationsMock('DD', 'BAND1'),
         periodsMock('2027-08-01'),
       );
+      await expect.element(screen.getByRole('cell', { name: '1.50 h' }).first()).toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
       await expect.element(screen.getByPlaceholder('YYYY-MM-DD').first()).toHaveValue('2027-08-01');
       await expect.element(screen.getByPlaceholder('YYYY-MM-DD').last()).toHaveValue('2028-01-31');
@@ -962,20 +968,73 @@ describe(ProposalsPage, () => {
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
       await expect.element(screen.getByPlaceholder('YYYY-MM-DD').first()).toHaveValue('2027-08-01');
       await expect.element(screen.getByTitle(/^Remove /)).not.toBeInTheDocument();
+      await expect.element(screen.getByText('Accepting now saves no time award.', { exact: true })).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+      await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
+    });
+
+    it('leaves the time awards to the reviewer while the program has no time estimate', async () => {
+      const screen = await renderPageWith(
+        proposal('DIRECTORS_TIME', pi({ __typename: 'HasUnspecifiedPartner' }), null),
+        undefined,
+        setStatusMock('ACCEPTED'),
+        periodsMock('2027-08-01'),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+      await expect.element(screen.getByText(/^— hours requested/)).toBeVisible();
+      await expect
+        .element(screen.getByText(/no up-to-date time estimate.*Accepting now saves no time award/))
+        .toBeVisible();
+      await expect.element(screen.getByTitle(/^Remove /)).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+      await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
+    });
+
+    it('fills in the award once the estimate is ready, after another field was edited', async () => {
+      const proposer = pi({ __typename: 'HasUnspecifiedPartner' });
+      const screen = await renderWithContext(
+        <>
+          <RefreshButton />
+          <ProposalsPage />
+        </>,
+        {
+          token: STAFF_TOKEN,
+          mocks: [
+            { ...proposal('DIRECTORS_TIME', proposer, null), maxUsageCount: 1 },
+            proposal('DIRECTORS_TIME', proposer, 2.5),
+            { ...requestsAnswer([]), maxUsageCount: Infinity },
+            { ...observationsAnswer(), maxUsageCount: Infinity },
+            setStatusMock('ACCEPTED'),
+            allocationsMock('DD', 'BAND1', 2.5),
+            periodsMock('2027-09-01'),
+            emptyRoster(),
+          ],
+        },
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+      await userEvent.fill(screen.getByPlaceholder('YYYY-MM-DD').first(), '2027-09-01');
+      await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+      await expect.element(screen.getByText(/^2\.50 hours requested · 2\.50 awarded/)).toBeVisible();
+      await expect.element(screen.getByText(/Accepting now saves no time award/)).not.toBeInTheDocument();
+      await expect.element(screen.getByPlaceholder('YYYY-MM-DD').first()).toHaveValue('2027-09-01');
       await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
       await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
     });
 
     it('sends the requested time as the grid shows it', async () => {
-      // 0.1 + 0.2 is 0.30000000000000004 in floating point; the grid shows 0.3.
       const screen = await renderPageWith(
-        proposal('DIRECTORS_TIME', pi({ __typename: 'HasUnspecifiedPartner' }), [0.1, 0.2]),
+        // 1.285 rounds to 1.29, though its binary value is a hair under: a
+        // plain toFixed(2) shows 1.28, so every figure must go through round.
+        proposal('DIRECTORS_TIME', pi({ __typename: 'HasUnspecifiedPartner' }), 1.285),
         undefined,
         setStatusMock('ACCEPTED'),
-        allocationsMock('DD', 'BAND1', 0.3),
+        allocationsMock('DD', 'BAND1', 1.29),
         periodsMock('2027-08-01'),
       );
+      await expect.element(screen.getByRole('cell', { name: '1.29 h' }).first()).toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+      await expect.element(screen.getByText(/^1\.29 hours requested · 1\.29 awarded/)).toBeVisible();
+      await expect.element(screen.getByRole('spinbutton').first()).toHaveValue('1.29');
       await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
       await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
     });
@@ -991,6 +1050,23 @@ describe(ProposalsPage, () => {
       await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
       await userEvent.fill(screen.getByRole('spinbutton').first(), '2');
       await userEvent.tab();
+      await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+      await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
+    });
+
+    it('saves no time award, and says so, when the reviewer removes the default', async () => {
+      const screen = await renderPageWith(
+        proposal('DIRECTORS_TIME', pi({ __typename: 'HasUnspecifiedPartner' })),
+        undefined,
+        setStatusMock('ACCEPTED'),
+        periodsMock('2027-08-01'),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+      await expect.element(screen.getByText(/^1\.50 hours requested · 1\.50 awarded/)).toBeVisible();
+      await expect.element(screen.getByText(/Accepting now saves no time award/)).not.toBeInTheDocument();
+      await userEvent.click(screen.getByTitle(/^Remove /));
+      await expect.element(screen.getByText('Accepting now saves no time award.', { exact: true })).toBeVisible();
+      // No allocations mutation is mocked, so sending one would fail the accept.
       await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
       await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
     });

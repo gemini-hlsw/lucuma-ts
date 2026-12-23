@@ -397,7 +397,8 @@ export function mapPrograms(matches: readonly ProgramItemFragment[]): Program[] 
         .map((a) => ({
           category: a.category,
           scienceBand: a.scienceBand,
-          hours: Math.round(parseNumber(a.duration?.hours ?? 0) * 10) / 10,
+          // Exact: the grid shows hundredths, and a save sends every cell back.
+          hours: parseNumber(a.duration?.hours ?? 0),
         })),
     };
   });
