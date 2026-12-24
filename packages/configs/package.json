@@ -30,7 +30,7 @@
   "dependencies": {
     "@gemini-hlsw/lucuma-apps-schemas": "0.177.2-20261214-c5f7914c",
     "@gemini-hlsw/lucuma-core": "0.304.0",
-    "@gemini-hlsw/lucuma-odb-schemas": "0.120.3-35.0dbcb3a",
+    "@gemini-hlsw/lucuma-odb-schemas": "0.121.0-da2d5b5",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "graphql": "17.1.0",
