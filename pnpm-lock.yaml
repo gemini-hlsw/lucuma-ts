@@ -277,8 +277,8 @@ importers:
         specifier: workspace:*
         version: link:../common-ui
       '@gemini-hlsw/lucuma-core':
-        specifier: 0.304.0
-        version: 0.304.0
+        specifier: 0.307.0
+        version: 0.307.0
       '@gemini-hlsw/lucuma-odb-schemas':
         specifier: 0.121.0-da2d5b5
         version: 0.121.0-da2d5b5
@@ -400,8 +400,8 @@ importers:
   packages/common-ui:
     dependencies:
       '@gemini-hlsw/lucuma-core':
-        specifier: 0.304.0
-        version: 0.304.0
+        specifier: 0.307.0
+        version: 0.307.0
       date-fns:
         specifier: 4.4.0
         version: 4.4.0
@@ -512,8 +512,8 @@ importers:
         specifier: 0.177.2-20261214-c5f7914c
         version: 0.177.2-20261214-c5f7914c
       '@gemini-hlsw/lucuma-core':
-        specifier: 0.304.0
-        version: 0.304.0
+        specifier: 0.307.0
+        version: 0.307.0
       '@gemini-hlsw/lucuma-odb-schemas':
         specifier: 0.121.0-da2d5b5
         version: 0.121.0-da2d5b5
@@ -642,8 +642,8 @@ importers:
         specifier: workspace:*
         version: link:../common-ui
       '@gemini-hlsw/lucuma-core':
-        specifier: 0.304.0
-        version: 0.304.0
+        specifier: 0.307.0
+        version: 0.307.0
       '@gemini-hlsw/lucuma-ui-css':
         specifier: 0.176.0
         version: 0.176.0
@@ -796,8 +796,8 @@ importers:
         specifier: workspace:*
         version: link:../common-ui
       '@gemini-hlsw/lucuma-core':
-        specifier: 0.304.0
-        version: 0.304.0
+        specifier: 0.307.0
+        version: 0.307.0
       '@gemini-hlsw/lucuma-odb-schemas':
         specifier: 0.121.0-da2d5b5
         version: 0.121.0-da2d5b5
@@ -1253,8 +1253,8 @@ packages:
   '@gemini-hlsw/lucuma-apps-schemas@0.177.2-20261214-c5f7914c':
     resolution: {integrity: sha512-Rji+w/C9qa3WQ18zwQ0wStCppxJnj4pjzcn1vNzGxI2+GmLC5/VajV/cPq5haPSxfeQTNOCIwyQAYOHme/O0Dg==}
 
-  '@gemini-hlsw/lucuma-core@0.304.0':
-    resolution: {integrity: sha512-Mc7DxtVyNeK4OmVB/Qk3fJcC2nkhlbper++NYbXzRS3D6VPADoojXNTD+GgFcDm5DQsoMyogoUMN4vsF2+xnYg==}
+  '@gemini-hlsw/lucuma-core@0.307.0':
+    resolution: {integrity: sha512-dnV+8+NkHwjd+pDxW7d3bgKRsY9XYaamf4TIbWHaxJ33rY7nDryMsc3idwlYhq5ukTBNwS984A77D8OCVijlAQ==}
 
   '@gemini-hlsw/lucuma-odb-schemas@0.121.0-da2d5b5':
     resolution: {integrity: sha512-UJkZOXY89hlZyykip4lZG6bICNT2I3fAqu82K2/u26JSlCyfYRariWrBKuE37QInOIRD2D9JaTQ+hB/dV4pxXw==}
@@ -5967,7 +5967,7 @@ snapshots:
 
   '@gemini-hlsw/lucuma-apps-schemas@0.177.2-20261214-c5f7914c': {}
 
-  '@gemini-hlsw/lucuma-core@0.304.0': {}
+  '@gemini-hlsw/lucuma-core@0.307.0': {}
 
   '@gemini-hlsw/lucuma-odb-schemas@0.121.0-da2d5b5': {}
 
