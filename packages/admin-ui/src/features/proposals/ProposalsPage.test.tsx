@@ -25,6 +25,7 @@ import {
 import { PROPOSALS_QUERY, SET_PROPOSAL_STATUS_MUTATION } from '@/gql/odb/proposals';
 import { USERS_QUERY } from '@/gql/sso/roster';
 import { exploreProgramUrl } from '@/lib/explore';
+import { noArchiveDuplications, observation, snapshot, storedMock } from '@/test/archiveDuplications';
 import { configurationRequest, emptyRoster, observationItem } from '@/test/factories';
 import { renderWithContext } from '@/test/render';
 import { boxOf, rowBoxes, ticks } from '@/test/requestTable';
@@ -42,7 +43,7 @@ vi.mock(import('@/gql/odb/programs'), async (importOriginal) => {
 
 const STAFF_TOKEN = fakeJwt(standardUser('staff'));
 
-type Status = Extract<ProposalStatus, 'SUBMITTED' | 'ACCEPTED' | 'NOT_ACCEPTED'>;
+type Status = ProposalStatus;
 
 const program = (id: string, reference: string, status: Status): ProposalItemFragment => ({
   __typename: 'Program' as const,
@@ -114,7 +115,7 @@ const renderPageWith = (
 ) =>
   renderWithContext(<ProposalsPage />, {
     token: STAFF_TOKEN,
-    mocks: [proposals, requests, observationsAnswer(), ...more, emptyRoster()],
+    mocks: [proposals, requests, observationsAnswer(), ...more, emptyRoster(), noArchiveDuplications()],
   });
 
 const renderPage = (
@@ -351,6 +352,7 @@ describe(ProposalsPage, () => {
           requestsAnswer([configurationRequest('x-1', 'APPROVED')]),
           observationsAnswer(),
           emptyRoster(),
+          noArchiveDuplications(),
         ],
       });
       await accept(screen);
@@ -429,6 +431,7 @@ describe(ProposalsPage, () => {
           resolveRequestsMock(['x-1', 'x-2'], []),
           updateProgramMock(),
           emptyRoster(),
+          noArchiveDuplications(),
         ],
       });
       await accept(screen);
@@ -456,6 +459,7 @@ describe(ProposalsPage, () => {
           resolveRequestsMock(['x-1', 'x-2'], []),
           updateProgramMock(),
           emptyRoster(),
+          noArchiveDuplications(),
         ],
       });
       await expect.poll(() => ticks(screen)).toEqual([true, true]);
@@ -487,6 +491,7 @@ describe(ProposalsPage, () => {
           updateProgramMock(),
           proposalsMock('ACCEPTED'),
           emptyRoster(),
+          noArchiveDuplications(),
         ],
       });
       await accept(screen);
@@ -534,6 +539,7 @@ describe(ProposalsPage, () => {
           bPage('y-1'),
           { ...observationsAnswer('p-2'), maxUsageCount: Infinity },
           emptyRoster(),
+          noArchiveDuplications(),
         ],
       });
       const open = async (reference: string) => {
@@ -589,6 +595,7 @@ describe(ProposalsPage, () => {
           roster,
           ...awardMocks([]),
           emptyRoster(),
+          noArchiveDuplications(),
         ],
       });
       await acceptWithAward(screen);
@@ -921,6 +928,52 @@ describe(ProposalsPage, () => {
       },
       result: programUpdated(),
     });
+
+    it('shows a submitted proposal’s archive search read-only', async () => {
+      const screen = await renderPageWith(
+        proposal('DIRECTORS_TIME', pi({ __typename: 'HasGeminiPartner', geminiPartner: 'US' })),
+        undefined,
+        storedMock(['o-0'], [observation('o-0', snapshot('NOT_CHECKED'))]),
+      );
+      await expect.element(screen.getByText('1 observation was not searched before submission.')).toBeVisible();
+      await expect.element(screen.getByRole('button', { name: 'Search the archive' })).not.toBeInTheDocument();
+    });
+
+    it('shows a rejected proposal’s archive search read-only', async () => {
+      const rejected = program('p-1', 'G-2027B-0042', 'NOT_ACCEPTED');
+      const screen = await renderPageWith(
+        proposalsMock('NOT_ACCEPTED', false, {
+          ...rejected,
+          observations: {
+            __typename: 'ObservationSelectResult',
+            matches: [observationItem('o-0', 'SN 2027abc', 1.5)],
+          },
+        }),
+        undefined,
+        storedMock(['o-0'], [observation('o-0', snapshot('NOT_CHECKED'))]),
+      );
+      await expect.element(screen.getByText('1 observation was not searched before submission.')).toBeVisible();
+      await expect.element(screen.getByRole('button', { name: 'Search the archive' })).not.toBeInTheDocument();
+    });
+
+    it.each(['ACCEPTED', 'NOT_SUBMITTED'] as const)(
+      'offers a %s proposal’s archive search a re-run',
+      async (status) => {
+        const listed = program('p-1', 'G-2027B-0042', status);
+        const screen = await renderPageWith(
+          proposalsMock(status, false, {
+            ...listed,
+            observations: {
+              __typename: 'ObservationSelectResult',
+              matches: [observationItem('o-0', 'SN 2027abc', 1.5)],
+            },
+          }),
+          undefined,
+          storedMock(['o-0'], [observation('o-0', snapshot('NOT_CHECKED'))]),
+        );
+        await expect.element(screen.getByRole('button', { name: 'Search the archive' })).toBeVisible();
+      },
+    );
 
     it("gives Director's Time the call's active period and the requested time in Band 1", async () => {
       const screen = await renderPageWith(

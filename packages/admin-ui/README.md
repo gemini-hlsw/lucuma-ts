@@ -19,13 +19,12 @@ Two GraphQL services back one Apollo client (split on the operation's
 `clientName` context): the **ODB** (programs, proposals, change requests,
 calls) and **SSO** (the user roster and role mutations). Both schemas are
 codegen-typed from the published `@gemini-hlsw/lucuma-odb-schemas` package
-(the `/odb` and `/sso` exports). The sc-9244 duplication check calls
-archive.gemini.edu, which sends no CORS headers — the dev server proxies
-`/archive`; a deployed equivalent (hosting proxy or archive-side CORS) is an
-open question.
+(the `/odb` and `/sso` exports). The sc-9244 duplication check reads the
+archive search the ODB stores per observation, and asks the ODB to re-run it
+(sc-11169).
 
 ```bash
-pnpm admin-ui dev        # dev server (proxies /odb, /sso-graphql, /archive to dev services)
+pnpm admin-ui dev        # dev server (proxies /odb and /sso-graphql to dev services)
 pnpm admin-ui codegen    # regenerate ODB types (required after GraphQL edits)
 pnpm admin-ui test       # Vitest in Chromium
 pnpm admin-ui build      # typecheck + production bundle

@@ -12,6 +12,7 @@ import type { ClientPresetConfig } from '@graphql-codegen/client-preset';
 
 const odbScalars = {
   BigDecimal: 'string | number',
+  PosBigDecimal: 'string | number',
   Date: 'string',
   Timestamp: 'string',
   NonEmptyString: 'string',

@@ -18,7 +18,7 @@ import { isNotNullish, parseNumber } from '@gemini-hlsw/lucuma-common-ui';
 import { angularSeparation } from '@gemini-hlsw/lucuma-core';
 import { useMemo } from 'react';
 
-import { searchRadiusArcsec } from '@/lib/geminiArchive';
+import { searchRadiusArcsec } from '@/lib/searchRadius';
 import { currentObservingNight } from '@/lib/semester';
 
 import type { DocumentType } from './gen';
