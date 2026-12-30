@@ -91,6 +91,22 @@ describe(mapPrograms, () => {
     expect(p?.resourceLimit).toBe(1);
   });
 
+  it('keeps the exact hours of an allocation, so a save does not round them (sc-11161)', () => {
+    const [p] = mapPrograms([
+      program({
+        allocations: [
+          {
+            __typename: 'Allocation',
+            category: 'US',
+            scienceBand: 'BAND1',
+            duration: { __typename: 'TimeSpan', hours: 1.234 },
+          },
+        ],
+      }),
+    ]);
+    expect(p?.allocations).toEqual([{ category: 'US', scienceBand: 'BAND1', hours: 1.234 }]);
+  });
+
   it('projects a Queue program, reading contact scientists from SUPPORT roles and thesis from ProgramUser', () => {
     const [p] = mapPrograms([
       program({

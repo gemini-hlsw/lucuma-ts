@@ -1,4 +1,12 @@
-import { isNotNullish, type Labelled, NumberInput, useToastApi, when } from '@gemini-hlsw/lucuma-common-ui';
+import {
+  isNotNullish,
+  type Labelled,
+  NumberInput,
+  round,
+  roundToNumber,
+  useToastApi,
+  when,
+} from '@gemini-hlsw/lucuma-common-ui';
 import { AutoComplete } from 'primereact/autocomplete';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
@@ -72,24 +80,22 @@ interface Step {
   readonly run: () => Promise<unknown>;
 }
 
-/** Hours asked for: the sum of the observations' times. */
-function requestedHours(p: Proposal): number {
-  return p.observations.reduce((s, o) => s + o.hours, 0);
-}
-
 /** The requested time in the one cell its type awards, rounded to the grid's
- *  tenths so a floating-point sum is not sent with a tail the grid hides. */
+ *  hundredths so a value is not sent with a tail the grid hides. Without one
+ *  the grid is left to the reviewer. */
 function defaultAllocations(p: Proposal): Allocation[] {
-  const hours = Math.round(requestedHours(p) * 10) / 10;
+  if (p.requestedHours === null) return [];
+  const hours = roundToNumber(p.requestedHours, 2);
   if (p.type === 'DIRECTORS_TIME') return [{ category: 'DD', scienceBand: 'BAND1', hours }];
   if (p.piPartner) return [{ category: p.piPartner, scienceBand: 'BAND4', hours }];
   return [];
 }
 
-/** The award a proposal starts from until the reviewer edits it: the call's
- *  active period (sc-11159) and the requested time in one cell (sc-11161) —
- *  Director's Time in Band 1, Poor Weather under the PI's partner in Band 4.
- *  A Poor Weather PI without a partner leaves the grid for the reviewer. */
+/** The award a proposal starts from: the call's active period (sc-11159) and
+ *  the requested time in one cell (sc-11161) — Director's Time in Band 1, Poor
+ *  Weather under the PI's partner in Band 4. A Poor Weather PI without a partner
+ *  leaves the grid for the reviewer. The reviewer's edits replace it field by
+ *  field, so a field they have not edited still follows the live data. */
 function defaultAward(p: Proposal): AwardDraft {
   return {
     allocations: defaultAllocations(p),
@@ -147,11 +153,14 @@ export default function ProposalsPage(): JSX.Element {
   // Unticked request ids per program: denied on Accept.
   const [declined, setDeclined] = useState<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
 
-  // The award being drafted per proposal (keyed by program id). State, and
-  // AwardForm renders from it, so the draft submitted at resolve time is
-  // always exactly what's on screen — even across Accept/Reject toggles,
-  // which unmount and remount the form.
-  const [awards, setAwards] = useState<ReadonlyMap<string, AwardDraft>>(new Map());
+  // The reviewer's edits to each proposal's award (keyed by program id), over
+  // its defaults. State, and AwardForm renders from it, so the award submitted
+  // at resolve time is always exactly what's on screen — even across
+  // Accept/Reject toggles, which unmount and remount the form.
+  const [awardEdits, setAwardEdits] = useState<ReadonlyMap<string, Partial<AwardDraft>>>(new Map());
+  function awardOf(p: Proposal): AwardDraft {
+    return { ...defaultAward(p), ...awardEdits.get(p.id) };
+  }
 
   function boilerplate(p: ReviewProposal, decision: Decision): string {
     return decision === 'ACCEPT'
@@ -210,7 +219,7 @@ export default function ProposalsPage(): JSX.Element {
   /** Accept's steps after the status: the PI's requests, then the award. */
   function acceptSteps(p: ReviewProposal): readonly Step[] {
     const { approved, denied } = proposalRequests.split(declined.get(p.id) ?? NO_IDS);
-    const award = awards.get(p.id) ?? defaultAward(p);
+    const award = awardOf(p);
     const allocations = allocationsInput(award.allocations);
     const contactIds = award.contactScientists.map((c) => c.userId).filter(isNotNullish);
     const set: ProgramPropertiesInput = {
@@ -318,9 +327,9 @@ export default function ProposalsPage(): JSX.Element {
         when(decision === 'ACCEPT', () => (
           <AwardForm
             key={p.id}
-            requested={requestedHours(p)}
-            award={awards.get(p.id) ?? defaultAward(p)}
-            onChange={(award) => setAwards((prev) => new Map(prev).set(p.id, award))}
+            requested={p.requestedHours}
+            award={awardOf(p)}
+            onEdit={(edit) => setAwardEdits((prev) => new Map(prev).set(p.id, { ...prev.get(p.id), ...edit }))}
           />
         ))
       }
@@ -338,16 +347,12 @@ export default function ProposalsPage(): JSX.Element {
 function AwardForm({
   requested,
   award,
-  onChange,
+  onEdit,
 }: {
-  readonly requested: number;
+  readonly requested: number | null;
   readonly award: AwardDraft;
-  readonly onChange: (award: AwardDraft) => void;
+  readonly onEdit: (edit: Partial<AwardDraft>) => void;
 }): JSX.Element {
-  function update(patch: Partial<AwardDraft>): void {
-    onChange({ ...award, ...patch });
-  }
-
   const awarded = award.allocations.reduce((s, a) => s + a.hours, 0);
 
   // Contact-scientist type-ahead from the SSO roster — the same flow as the
@@ -370,9 +375,16 @@ function AwardForm({
     <section className="decision-panel">
       <h3 className="review-obs-title">Time Awards</h3>
       <p className="decision-hint">
-        {requested.toFixed(1)} hours requested · {awarded.toFixed(1)} awarded — enter each partner’s award by band.
+        {requested === null ? '—' : round(requested, 2)} hours requested · {round(awarded, 2)} awarded — enter each
+        partner’s award by band.
       </p>
-      <TimeAwardsGrid allocations={award.allocations} onChange={(a) => update({ allocations: a })} />
+      {when(awarded === 0, () => (
+        <p className="decision-warn" role="status">
+          {requested === null ? 'The program has no up-to-date time estimate, so no award is filled in. ' : ''}
+          Accepting now saves no time award.
+        </p>
+      ))}
+      <TimeAwardsGrid allocations={award.allocations} onChange={(a) => onEdit({ allocations: a })} />
 
       <dl className="decision-fields">
         <dt>
@@ -385,13 +397,13 @@ function AwardForm({
             id="award-start"
             value={award.activeStart}
             placeholder="YYYY-MM-DD"
-            onChange={(e) => update({ activeStart: e.target.value })}
+            onChange={(e) => onEdit({ activeStart: e.target.value })}
           />
           <span>–</span>
           <InputText
             value={award.activeEnd}
             placeholder="YYYY-MM-DD"
-            onChange={(e) => update({ activeEnd: e.target.value })}
+            onChange={(e) => onEdit({ activeEnd: e.target.value })}
           />
         </dd>
         <dt>
@@ -406,7 +418,7 @@ function AwardForm({
             min={0}
             max={36}
             suffix=" months"
-            onValueChange={(e) => update({ proprietaryMonths: e.value ?? 0 })}
+            onValueChange={(e) => onEdit({ proprietaryMonths: e.value ?? 0 })}
           />
         </dd>
         <dt>
@@ -425,7 +437,7 @@ function AwardForm({
             suggestions={contactSuggestions}
             completeMethod={(e) => suggestContacts(e.query)}
             field="name"
-            onChange={(e) => update({ contactScientists: e.value ?? [] })}
+            onChange={(e) => onEdit({ contactScientists: e.value ?? [] })}
             placeholder={award.contactScientists.length === 0 ? 'Add a contact…' : undefined}
           />
         </dd>

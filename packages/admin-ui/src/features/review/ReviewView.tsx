@@ -1,6 +1,6 @@
 import './ReviewView.css';
 
-import { Check, CircleCheck, cn, PaperPlane, when, XMark } from '@gemini-hlsw/lucuma-common-ui';
+import { Check, CircleCheck, cn, PaperPlane, round, when, XMark } from '@gemini-hlsw/lucuma-common-ui';
 import { Button } from 'primereact/button';
 import { Column } from 'primereact/column';
 import { DataTable } from 'primereact/datatable';
@@ -184,7 +184,7 @@ export function ReviewView<T extends ReviewItem>(props: ReviewViewProps<T>): JSX
               field="hours"
               header="Time"
               headerTooltip="Time requested for this observation."
-              body={(o: ObservationRow) => `${o.hours} h`}
+              body={(o: ObservationRow) => `${round(o.hours, 2)} h`}
               style={{ width: '5rem' }}
             />
             <Column

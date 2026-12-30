@@ -43,19 +43,38 @@ export function formatToSignedArcseconds(arcseconds: number | string | undefined
   }
 }
 
-/**
- * Round a number to a specified number of decimal places
- */
-export function round(
-  value: number,
-  decimals: number,
-  options: Omit<Intl.NumberFormatOptions, 'minimumFractionDigits' | 'maximumFractionDigits'> = {},
-): string {
-  return value.toLocaleString('en-US', {
+type RoundOptions = Omit<Intl.NumberFormatOptions, 'minimumFractionDigits' | 'maximumFractionDigits'>;
+
+/** One formatter per distinct format, kept because building one costs far more than using it. */
+const roundFormats = new Map<string, Intl.NumberFormat>();
+
+function roundFormat(decimals: number, options: RoundOptions): Intl.NumberFormat {
+  const key = JSON.stringify([decimals, options]);
+  const cached = roundFormats.get(key);
+  if (cached) return cached;
+  const format = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
     ...options,
   });
+  roundFormats.set(key, format);
+  return format;
+}
+
+/**
+ * Round a number to a specified number of decimal places
+ */
+export function round(value: number, decimals: number, options: RoundOptions = {}): string {
+  return roundFormat(decimals, options).format(value);
+}
+
+/**
+ * Like {@link round}, but returns a number. Rounds the decimal value half away
+ * from zero, so 1.005 to two places is 1.01, where `Math.round(value * 100) / 100`
+ * gives 1 because 1.005 is stored a hair under.
+ */
+export function roundToNumber(value: number, decimals: number): number {
+  return Number(round(value, decimals, { useGrouping: false }));
 }
 
 /**

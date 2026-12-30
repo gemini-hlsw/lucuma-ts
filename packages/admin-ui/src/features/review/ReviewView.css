@@ -76,6 +76,12 @@
   font-size: 0.88rem;
 }
 
+.decision-warn {
+  margin: 0 0 10px;
+  color: var(--yellow-400, #d9b85c);
+  font-size: 0.88rem;
+}
+
 .decision-fields {
   display: grid;
   grid-template-columns: max-content 1fr;
