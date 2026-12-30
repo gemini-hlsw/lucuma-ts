@@ -63,6 +63,7 @@ import {
   tooCeilingFromOption,
   tooCeilingToOption,
 } from '@/gql/types';
+import { callOptions } from '@/lib/callOptions';
 import { matchesQuery } from '@/lib/search';
 import { currentSemester, NO_SEMESTER, semesterOf } from '@/lib/semester';
 
@@ -177,15 +178,22 @@ export default function ProgramsPage(): JSX.Element {
 
   // Defaults to the current semester per sc-9582 (read once, on mount), or to the linked program's so the
   // link is not filtered out of view: a linked program with no semester widens to "All". The user's own
-  // choice wins once made.
+  // choice wins once made. A chosen call is shown whole: its programs may be for another semester.
   const [currentDefault] = useState(currentSemester);
   const linkedSemester = when(linked, ({ reference }) => {
     const semester = semesterOf(reference);
     return semester === NO_SEMESTER ? ALL : semester;
   });
   const [chosenSemester, setSemesterFilter] = useState<string>();
-  const semesterFilter = chosenSemester ?? linkedSemester ?? currentDefault;
   const [typeFilter, setTypeFilter] = useState<ScienceSubtype | typeof ALL>(ALL);
+  const [chosenCall, setChosenCall] = useState<string>(ALL);
+  const calls = useMemo(
+    () => callOptions(programs.filter((p) => typeFilter === ALL || p.programType === typeFilter).map((p) => p.call)),
+    [programs, typeFilter],
+  );
+  // A call the chosen type does not list no longer filters.
+  const callFilter = calls.some((c) => c.value === chosenCall) ? chosenCall : ALL;
+  const semesterFilter = chosenSemester ?? (callFilter === ALL ? (linkedSemester ?? currentDefault) : ALL);
   const [search, setSearch] = useState('');
   const filteredPrograms = useMemo(
     () =>
@@ -193,18 +201,20 @@ export default function ProgramsPage(): JSX.Element {
         (p) =>
           (semesterFilter === ALL || semesterOf(p.reference) === semesterFilter) &&
           (typeFilter === ALL || p.programType === typeFilter) &&
+          (callFilter === ALL || p.call?.id === callFilter) &&
           matchesQuery([p.reference, p.name, p.pi], search),
       ),
-    [programs, semesterFilter, typeFilter, search],
+    [programs, semesterFilter, typeFilter, callFilter, search],
   );
 
-  // Only the proposal types actually present, so the facet never offers an
-  // empty option. Sorted by display label for a stable, readable menu.
-  const presentTypes = useMemo(
+  // The proposal types present, plus Fast Turnaround, which its administrators
+  // look for even before a program exists (sc-12124). Sorted by display label
+  // for a stable, readable menu.
+  const typeOptions = useMemo(
     () =>
-      Array.from(new Set(programs.map((p) => p.programType).filter((t): t is ScienceSubtype => t !== null))).sort(
-        (a, b) => SCIENCE_SUBTYPE_LABEL[a].localeCompare(SCIENCE_SUBTYPE_LABEL[b]),
-      ),
+      Array.from(
+        new Set<ScienceSubtype>(['FAST_TURNAROUND', ...programs.map((p) => p.programType).filter(isNotNullish)]),
+      ).sort((a, b) => SCIENCE_SUBTYPE_LABEL[a].localeCompare(SCIENCE_SUBTYPE_LABEL[b])),
     [programs],
   );
 
@@ -239,10 +249,16 @@ export default function ProgramsPage(): JSX.Element {
         value={typeFilter}
         options={[
           { label: 'All types', value: ALL },
-          ...presentTypes.map((t) => ({ label: SCIENCE_SUBTYPE_LABEL[t], value: t })),
+          ...typeOptions.map((t) => ({ label: SCIENCE_SUBTYPE_LABEL[t], value: t })),
         ]}
         onChange={(e) => setTypeFilter(e.value as ScienceSubtype | typeof ALL)}
         title="Facet the table by proposal type (Queue, Classical, Large Program, …)."
+      />
+      <Dropdown
+        value={callFilter}
+        options={[{ label: 'All calls', value: ALL }, ...calls]}
+        onChange={(e) => setChosenCall(e.value as string)}
+        title="Facet the table by Call for Proposals, most recent deadline first."
       />
       <SearchInput
         value={search}
@@ -298,6 +314,14 @@ export default function ProgramsPage(): JSX.Element {
             style={{ width: '10rem' }}
             body={(p: Program) => (p.programType ? SCIENCE_SUBTYPE_LABEL[p.programType] : '—')}
             headerTooltip="The proposal type: Queue, Classical, Large Program, Fast Turnaround, Director's Time, …"
+          />
+          <Column
+            field="call.title"
+            header="Call for Proposals"
+            sortable
+            style={{ width: '16rem' }}
+            body={(p: Program) => p.call?.title ?? '—'}
+            headerTooltip="The Call for Proposals the program's proposal was submitted to."
           />
           <Column field="pi" header="PI" sortable style={{ width: '13rem' }} />
           <Column

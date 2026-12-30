@@ -7,13 +7,26 @@ import { useMutation, useQuery } from '@apollo/client/react';
 import { parseNumber, useAllPages } from '@gemini-hlsw/lucuma-common-ui';
 
 import type { Allocation, Program } from '../types';
+import { mapProposalCall } from './cfp';
 import { graphql } from './gen';
 import type {
   AllocationInput,
+  AllocationItemFragment,
   GeminiProposalTypeInput,
   ProgramItemFragment,
   ProgramPropertiesInput,
 } from './gen/graphql';
+
+/** One cell of the time-awards grid, for the Programs and Proposals views. */
+export const ALLOCATION_ITEM_FRAGMENT = graphql(`
+  fragment AllocationItem on Allocation {
+    category
+    scienceBand
+    duration {
+      hours
+    }
+  }
+`);
 
 export const PROGRAM_ITEM_FRAGMENT = graphql(`
   fragment ProgramItem on Program {
@@ -46,11 +59,7 @@ export const PROGRAM_ITEM_FRAGMENT = graphql(`
     explicitStatus
     defaultStatus
     allocations {
-      category
-      scienceBand
-      duration {
-        hours
-      }
+      ...AllocationItem
     }
     goa {
       proprietaryMonths
@@ -60,6 +69,9 @@ export const PROGRAM_ITEM_FRAGMENT = graphql(`
     # null means no restriction.
     tooActivationCeiling
     proposal {
+      call {
+        ...ProposalCall
+      }
       gemini {
         __typename
         scienceSubtype
@@ -338,6 +350,17 @@ export function useAssignContactScientists(): {
   return { assign, loading: adding || linking };
 }
 
+/** Allocations as the time-awards grid edits them; one without a band has no cell. */
+export function mapAllocations(allocations: readonly AllocationItemFragment[] | null): Allocation[] {
+  return (allocations ?? [])
+    .filter((a) => a.scienceBand !== null)
+    .map((a) => ({
+      category: a.category,
+      scienceBand: a.scienceBand,
+      hours: Math.round(parseNumber(a.duration?.hours ?? 0) * 10) / 10,
+    }));
+}
+
 /** Map Program rows onto the editable Program view shape. */
 export function mapPrograms(matches: readonly ProgramItemFragment[]): Program[] {
   return matches.map((p): Program => {
@@ -379,6 +402,7 @@ export function mapPrograms(matches: readonly ProgramItemFragment[]): Program[] 
       // The full proposal subtype for the table's Type column (sc-9581),
       // preserved rather than collapsed like programClass.
       programType: proposalType?.scienceSubtype ?? null,
+      call: mapProposalCall(p.proposal?.call),
       tooStatus: p.tooActivationCeiling ?? null,
       contactScientists,
       activeStart,
@@ -395,13 +419,7 @@ export function mapPrograms(matches: readonly ProgramItemFragment[]): Program[] 
       thesisInvestigators,
       privateNote: privateNote?.text ?? '',
       privateNoteId: privateNote?.id ?? null,
-      allocations: (p.allocations ?? [])
-        .filter((a) => a.scienceBand !== null)
-        .map((a) => ({
-          category: a.category,
-          scienceBand: a.scienceBand,
-          hours: Math.round(parseNumber(a.duration?.hours ?? 0) * 10) / 10,
-        })),
+      allocations: mapAllocations(p.allocations),
     };
   });
 }

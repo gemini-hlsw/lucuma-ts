@@ -4,8 +4,37 @@ import type {
   ConfigurationRequestItemFragment,
   ConfigurationRequestStatus,
   ObservationItemFragment,
+  ProposalItemFragment,
 } from '@/gql/odb/gen/graphql';
 import { USERS_QUERY } from '@/gql/sso/roster';
+
+/** The Gemini call a proposal was submitted to, active over 2027B, with one partner deadline (or none). */
+export function proposalCall(
+  id: string,
+  title: string,
+  deadline: string | null,
+): NonNullable<NonNullable<ProposalItemFragment['proposal']>['call']> {
+  return {
+    __typename: 'CallForProposals',
+    id,
+    title,
+    active: { __typename: 'DateInterval', start: '2027-08-01', end: '2028-01-31' },
+    partners: [
+      {
+        __typename: 'CallForProposalsPartner',
+        geminiPartner: 'US',
+        submissionDeadline: deadline,
+        submissionDeadlineOverride: null,
+      },
+    ],
+    gemini: {
+      __typename: 'GeminiCallProperties',
+      allowsNonPartnerPi: false,
+      nonPartnerDeadline: null,
+      exchangePartners: [],
+    },
+  };
+}
 
 /** The `execution.digest` selection of an observation fixture: a settled digest
  *  reporting `hours` of program time, or null (calculation pending / failed). */

@@ -25,7 +25,7 @@ import {
 import { PROPOSALS_QUERY, SET_PROPOSAL_STATUS_MUTATION } from '@/gql/odb/proposals';
 import { USERS_QUERY } from '@/gql/sso/roster';
 import { exploreProgramUrl } from '@/lib/explore';
-import { configurationRequest, emptyRoster, observationItem } from '@/test/factories';
+import { configurationRequest, emptyRoster, observationItem, proposalCall } from '@/test/factories';
 import { renderWithContext } from '@/test/render';
 import { boxOf, rowBoxes, ticks } from '@/test/requestTable';
 
@@ -60,6 +60,7 @@ const program = (id: string, reference: string, status: Status): ProposalItemFra
     },
     partnerLink: { __typename: 'HasUnspecifiedPartner' as const },
   },
+  allocations: [],
   proposal: {
     __typename: 'Proposal' as const,
     reference: { __typename: 'ProposalReference' as const, label: reference },
@@ -180,7 +181,7 @@ describe(ProposalsPage, () => {
   it('lists special proposals with the master-list columns', async () => {
     const screen = await renderPage();
     await expect.element(screen.getByText('Proposals', { exact: true })).toBeInTheDocument();
-    for (const h of ['Reference', 'Semester', 'PI', 'Type', 'Status', 'Title']) {
+    for (const h of ['Reference', 'Semester', 'PI', 'Type', 'Call for Proposals', 'Status', 'Title']) {
       await expect.element(screen.getByText(h, { exact: true })).toBeInTheDocument();
     }
     await expect
@@ -195,6 +196,77 @@ describe(ProposalsPage, () => {
     await expect.element(screen.getByText('All types').first()).toBeInTheDocument();
     await expect.element(screen.getByText('All semesters').first()).toBeInTheDocument();
     await expect.element(screen.getByText('Unresolved')).not.toBeInTheDocument();
+  });
+
+  describe('the Call for Proposals facet — sc-12124', () => {
+    const submitted = (
+      n: number,
+      gemini: NonNullable<ProposalItemFragment['proposal']>['gemini'],
+      call: ReturnType<typeof proposalCall>,
+    ): ProposalItemFragment => {
+      const base = program(`p-${n}`, `G-2027B-000${n}`, 'SUBMITTED');
+      return { ...base, proposal: { ...base.proposal!, call, gemini } };
+    };
+    const fastTurnaround = { __typename: 'FastTurnaround', scienceSubtype: 'FAST_TURNAROUND' } as const;
+    const listMock = (): MockedResponseOf<typeof PROPOSALS_QUERY> => ({
+      request: { query: PROPOSALS_QUERY, variables: { offset: null } },
+      result: {
+        data: {
+          programs: {
+            __typename: 'ProgramSelectResult',
+            hasMore: false,
+            matches: [
+              submitted(1, fastTurnaround, proposalCall('c-1', 'July FT', '2027-07-31T22:00:00Z')),
+              submitted(2, fastTurnaround, proposalCall('c-2', 'August FT', '2027-08-31T22:00:00Z')),
+              submitted(
+                3,
+                { __typename: 'DirectorsTime', scienceSubtype: 'DIRECTORS_TIME' },
+                proposalCall('c-3', '2027B DD', '2027-12-31T22:00:00Z'),
+              ),
+            ],
+          },
+        },
+      },
+    });
+    const choose = async (screen: Screen, facet: string, option: string) => {
+      await userEvent.click(screen.getByText(facet, { exact: true }).last());
+      await userEvent.click(screen.getByRole('option', { name: option }));
+    };
+    const reference = (screen: Screen, n: number) => screen.getByRole('link', { name: `G-2027B-000${n}` });
+
+    it('names the call of each proposal and lists the calls by most recent deadline', async () => {
+      const screen = await renderPageWith(listMock());
+      await expect.element(screen.getByRole('cell', { name: 'August FT' })).toBeVisible();
+      await userEvent.click(screen.getByText('All calls', { exact: true }).last());
+      await expect.element(screen.getByRole('option', { name: 'August FT' })).toBeVisible();
+      expect(
+        screen
+          .getByRole('listbox')
+          .getByRole('option')
+          .elements()
+          .map((o) => o.textContent),
+      ).toEqual(['All calls', '2027B DD', 'August FT', 'July FT']);
+    });
+
+    it('shows only the proposals of the chosen call', async () => {
+      const screen = await renderPageWith(listMock());
+      await choose(screen, 'All calls', 'July FT');
+      await expect.element(reference(screen, 2)).not.toBeInTheDocument();
+      await expect.element(reference(screen, 1)).toBeVisible();
+    });
+
+    it('offers only calls of the chosen type, and drops a chosen call the type does not list', async () => {
+      const screen = await renderPageWith(listMock(), undefined, requestsAnswer([], 'p-3'), observationsAnswer('p-3'));
+      await choose(screen, 'All calls', '2027B DD');
+      await expect.element(reference(screen, 1)).not.toBeInTheDocument();
+      await choose(screen, 'All types', 'Fast Turnaround');
+      await expect.element(reference(screen, 1)).toBeVisible();
+      await expect.element(reference(screen, 2)).toBeVisible();
+      await expect.element(reference(screen, 3)).not.toBeInTheDocument();
+      await userEvent.click(screen.getByText('All calls', { exact: true }).last());
+      await expect.element(screen.getByRole('option', { name: 'July FT' })).toBeVisible();
+      await expect.element(screen.getByRole('option', { name: '2027B DD' })).not.toBeInTheDocument();
+    });
   });
 
   it('leaves nothing selected when the selected row is deselected — sc-10137', async () => {
@@ -860,11 +932,18 @@ describe(ProposalsPage, () => {
   });
 
   describe('the default award — sc-11159, sc-11161', () => {
+    const GEMINI_TYPE = {
+      DIRECTORS_TIME: { __typename: 'DirectorsTime', scienceSubtype: 'DIRECTORS_TIME' },
+      FAST_TURNAROUND: { __typename: 'FastTurnaround', scienceSubtype: 'FAST_TURNAROUND' },
+      POOR_WEATHER: { __typename: 'PoorWeather', scienceSubtype: 'POOR_WEATHER' },
+    } as const;
+
     /** A submitted proposal of `type` under a call active over 2027B, one observation per `hours`. */
     const proposal = (
-      type: 'DIRECTORS_TIME' | 'POOR_WEATHER',
+      type: 'DIRECTORS_TIME' | 'FAST_TURNAROUND' | 'POOR_WEATHER',
       pi: ProposalItemFragment['pi'],
       hours: readonly number[] = [1.5],
+      overrides: Partial<ProposalItemFragment> = {},
     ) => {
       const base = program('p-1', 'G-2027B-0042', 'SUBMITTED');
       return proposalsMock('SUBMITTED', false, {
@@ -873,20 +952,14 @@ describe(ProposalsPage, () => {
         proposal: {
           __typename: 'Proposal',
           reference: base.proposal!.reference,
-          call: {
-            __typename: 'CallForProposals',
-            id: 'c-1',
-            active: { __typename: 'DateInterval', start: '2027-08-01', end: '2028-01-31' },
-          },
-          gemini:
-            type === 'DIRECTORS_TIME'
-              ? { __typename: 'DirectorsTime', scienceSubtype: 'DIRECTORS_TIME' }
-              : { __typename: 'PoorWeather', scienceSubtype: 'POOR_WEATHER' },
+          call: proposalCall('c-1', '2027B Special', '2027-06-30T22:00:00Z'),
+          gemini: GEMINI_TYPE[type],
         },
         observations: {
           __typename: 'ObservationSelectResult',
           matches: hours.map((h, i) => observationItem(`o-${i}`, 'SN 2027abc', h)),
         },
+        ...overrides,
       });
     };
 
@@ -950,6 +1023,133 @@ describe(ProposalsPage, () => {
       await expect.element(screen.getByRole('cell', { name: 'US United States' })).toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
       await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
+    });
+
+    it("gives Fast Turnaround an empty row for the PI's partner, for the reviewer to fill — sc-12124", async () => {
+      const screen = await renderPageWith(
+        proposal('FAST_TURNAROUND', pi({ __typename: 'HasGeminiPartner', geminiPartner: 'US' })),
+        undefined,
+        setStatusMock('ACCEPTED'),
+        allocationsMock('US', 'BAND2', 2),
+        periodsMock('2027-08-01'),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+      await expect.element(screen.getByRole('cell', { name: 'US United States' })).toBeVisible();
+      await expect.element(screen.getByText(/1\.5 hours requested · 0\.0 awarded/)).toBeVisible();
+      await userEvent.fill(screen.getByRole('spinbutton').nth(1), '2');
+      await userEvent.tab();
+      await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+      await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
+    });
+
+    it("gives Director's Time the requested time even when an award is recorded", async () => {
+      const screen = await renderPageWith(
+        proposal('DIRECTORS_TIME', pi({ __typename: 'HasUnspecifiedPartner' }), [1.5], {
+          allocations: [
+            {
+              __typename: 'Allocation',
+              category: 'CA',
+              scienceBand: 'BAND2',
+              duration: { __typename: 'TimeSpan', hours: 1 },
+            },
+          ],
+        }),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+      await expect.element(screen.getByText(/1\.5 hours requested · 1\.5 awarded/)).toBeVisible();
+      await expect.element(screen.getByRole('cell', { name: 'CA Canada' })).not.toBeInTheDocument();
+    });
+
+    describe('a Fast Turnaround award already recorded — sc-12124', () => {
+      const allocations: ProposalItemFragment['allocations'] = [
+        {
+          __typename: 'Allocation',
+          category: 'CA',
+          scienceBand: 'BAND2',
+          duration: { __typename: 'TimeSpan', hours: 1.25 },
+        },
+      ];
+      const us = pi({ __typename: 'HasGeminiPartner', geminiPartner: 'US' });
+      const recorded = () => proposal('FAST_TURNAROUND', us, [1.5], { allocations });
+
+      it('is shown when it arrives after the reviewer edited another field', async () => {
+        const second = program('p-2', 'G-2027B-0043', 'SUBMITTED');
+        const listOf = (first: ProposalItemFragment): MockedResponseOf<typeof PROPOSALS_QUERY> => ({
+          request: { query: PROPOSALS_QUERY, variables: { offset: null } },
+          result: {
+            data: { programs: { __typename: 'ProgramSelectResult', hasMore: false, matches: [first, second] } },
+          },
+        });
+        const base = program('p-1', 'G-2027B-0042', 'SUBMITTED');
+        const first: ProposalItemFragment = {
+          ...base,
+          pi: us,
+          proposal: {
+            ...base.proposal!,
+            call: proposalCall('c-1', 'July FT', '2027-07-31T22:00:00Z'),
+            gemini: GEMINI_TYPE.FAST_TURNAROUND,
+          },
+        };
+        const screen = await renderPageWith(
+          listOf(first),
+          undefined,
+          listOf({ ...first, allocations }),
+          requestsAnswer([], 'p-2'),
+          observationsAnswer('p-2'),
+          {
+            request: { query: SET_PROPOSAL_STATUS_MUTATION, variables: { programId: 'p-2', status: 'NOT_ACCEPTED' } },
+            result: statusSet(),
+          },
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+        await userEvent.fill(screen.getByPlaceholder('YYYY-MM-DD').first(), '2027-09-01');
+
+        // Rejecting the other proposal reloads the list, which now has the award.
+        await userEvent.click(screen.getByRole('row', { name: /G-2027B-0043/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Reject' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+        await expect.element(screen.getByText('Proposal rejected', { exact: true })).toBeVisible();
+
+        await userEvent.click(screen.getByRole('row', { name: /G-2027B-0042/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+        await expect.element(screen.getByRole('cell', { name: 'CA Canada' })).toBeVisible();
+        await expect.element(screen.getByPlaceholder('YYYY-MM-DD').first()).toHaveValue('2027-09-01');
+      });
+
+      it('is shown, and left as it is when the reviewer does not edit it', async () => {
+        const screen = await renderPageWith(
+          recorded(),
+          undefined,
+          setStatusMock('ACCEPTED'),
+          periodsMock('2027-08-01'),
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+        await expect.element(screen.getByRole('cell', { name: 'CA Canada' })).toBeVisible();
+        await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+        await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
+      });
+
+      it('is cleared when the reviewer removes it', async () => {
+        const clear = vi.fn(() => ({
+          data: { setAllocations: { __typename: 'SetAllocationsResult' as const, allocations: [] } },
+        }));
+        const cleared: MockedResponseOf<typeof SET_ALLOCATIONS_MUTATION> = {
+          request: { query: SET_ALLOCATIONS_MUTATION, variables: { programId: 'p-1', allocations: [] } },
+          result: clear,
+        };
+        const screen = await renderPageWith(
+          recorded(),
+          undefined,
+          setStatusMock('ACCEPTED'),
+          cleared,
+          periodsMock('2027-08-01'),
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
+        await userEvent.click(screen.getByTitle(/^Remove /));
+        await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+        await expect.element(screen.getByText('Proposal accepted', { exact: true })).toBeVisible();
+        expect(clear).toHaveBeenCalledOnce();
+      });
     });
 
     it('leaves the time awards to the reviewer when a Poor Weather PI has no partner', async () => {
