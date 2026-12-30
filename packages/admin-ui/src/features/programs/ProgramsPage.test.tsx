@@ -16,7 +16,7 @@ import {
 } from '@/gql/odb/programs';
 import { exploreProgramUrl } from '@/lib/explore';
 import { currentSemester } from '@/lib/semester';
-import { emptyRoster } from '@/test/factories';
+import { emptyRoster, proposalCall } from '@/test/factories';
 import { renderWithContext } from '@/test/render';
 
 import ProgramsPage from './ProgramsPage';
@@ -58,6 +58,7 @@ const directorsTimeProgram = (): ProgramItemFragment => ({
   goa: { __typename: 'GoaProperties', proprietaryMonths: 12, privateHeader: false },
   proposal: {
     __typename: 'Proposal',
+    call: null,
     gemini: { __typename: 'DirectorsTime', scienceSubtype: 'DIRECTORS_TIME' },
   },
   notes: [],
@@ -72,6 +73,7 @@ const queueProgram = (): ProgramItemFragment => ({
   id: 'p-1533',
   proposal: {
     __typename: 'Proposal',
+    call: null,
     gemini: {
       __typename: 'Queue',
       scienceSubtype: 'QUEUE',
@@ -140,6 +142,88 @@ describe(ProgramsPage, () => {
     await expect
       .element(screen.getByRole('link', { name: REFERENCE }))
       .toHaveAttribute('href', exploreProgramUrl(REFERENCE));
+  });
+
+  describe('the type and Call for Proposals facets — sc-12124', () => {
+    const OLD_REFERENCE = 'G-2019A-0001-F';
+    const fastTurnaround = (): ProgramItemFragment => ({
+      ...directorsTimeProgram(),
+      id: 'p-1600',
+      reference: { __typename: 'ScienceProgramReference', label: OLD_REFERENCE },
+      proposal: {
+        __typename: 'Proposal',
+        call: proposalCall('c-1', 'January FT', '2019-01-31T22:00:00Z'),
+        gemini: { __typename: 'FastTurnaround', scienceSubtype: 'FAST_TURNAROUND' },
+      },
+    });
+    const queueWithCall = (): ProgramItemFragment => ({
+      ...queueProgram(),
+      proposal: { ...queueProgram().proposal!, call: proposalCall('c-2', 'Regular Semester', '2019-03-31T22:00:00Z') },
+    });
+    const open = async (screen: Awaited<ReturnType<typeof renderPage>>, facet: string) =>
+      userEvent.click(screen.getByText(facet, { exact: true }).last());
+
+    it('offers Fast Turnaround even when no program has that type', async () => {
+      const screen = await renderPage(queueMock());
+      await open(screen, 'All types');
+      await expect.element(screen.getByRole('option', { name: 'Fast Turnaround' })).toBeVisible();
+    });
+
+    it('shows the programs of the chosen call, from whichever semester', async () => {
+      const screen = await renderPage(matchesMock(queueWithCall(), fastTurnaround()));
+      await expect.element(screen.getByRole('cell', { name: 'Regular Semester' })).toBeVisible();
+      await expect.element(screen.getByRole('link', { name: OLD_REFERENCE })).not.toBeInTheDocument();
+      await open(screen, 'All calls');
+      await userEvent.click(screen.getByRole('option', { name: 'January FT' }));
+      await expect.element(screen.getByRole('link', { name: OLD_REFERENCE })).toBeVisible();
+      await expect.element(screen.getByRole('cell', { name: 'Regular Semester' })).not.toBeInTheDocument();
+    });
+
+    it('offers only calls of the chosen type', async () => {
+      const screen = await renderPage(matchesMock(queueWithCall(), fastTurnaround()));
+      await open(screen, 'All types');
+      await userEvent.click(screen.getByRole('option', { name: 'Fast Turnaround' }));
+      await open(screen, 'All calls');
+      await expect.element(screen.getByRole('option', { name: 'January FT' })).toBeVisible();
+      await expect.element(screen.getByRole('option', { name: 'Regular Semester' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('the chosen call against the other facets — sc-12124', () => {
+    const OLD_REFERENCE = 'G-2019A-0001-F';
+    const older = (): ProgramItemFragment => ({
+      ...directorsTimeProgram(),
+      id: 'p-1600',
+      reference: { __typename: 'ScienceProgramReference', label: OLD_REFERENCE },
+      proposal: { ...directorsTimeProgram().proposal!, call: proposalCall('c-1', '2019A DD', '2019-01-31T22:00:00Z') },
+    });
+    const choose = async (screen: Awaited<ReturnType<typeof renderPage>>, facet: string, option: string) => {
+      await userEvent.click(screen.getByText(facet, { exact: true }).last());
+      await userEvent.click(screen.getByRole('listbox').getByRole('option', { name: option, exact: true }));
+    };
+
+    it('drops a chosen call the chosen type does not list', async () => {
+      const screen = await renderPage(matchesMock(queueProgram(), older()));
+      await choose(screen, 'All calls', '2019A DD');
+      await expect.element(screen.getByRole('link', { name: OLD_REFERENCE })).toBeVisible();
+      await choose(screen, 'All types', 'Queue');
+      await expect.element(screen.getByRole('link', { name: REFERENCE })).toBeVisible();
+    });
+
+    it("widens past a linked program's semester", async () => {
+      const screen = await renderLinked('p-1533', matchesMock(queueProgram(), older()));
+      await expect.element(screen.getByText(`Selected Program · ${REFERENCE}`)).toBeVisible();
+      await choose(screen, 'All calls', '2019A DD');
+      await expect.element(screen.getByRole('link', { name: OLD_REFERENCE })).toBeVisible();
+    });
+
+    it("keeps the user's own semester choice", async () => {
+      const screen = await renderPage(matchesMock(queueProgram(), older()));
+      await choose(screen, currentSemester(), 'All semesters');
+      await choose(screen, 'All semesters', currentSemester());
+      await choose(screen, 'All calls', '2019A DD');
+      await expect.element(screen.getByText('No programs match the filters.')).toBeVisible();
+    });
   });
 
   describe('linked from another app', () => {

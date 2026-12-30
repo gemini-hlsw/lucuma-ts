@@ -8,7 +8,7 @@
  * the matching block back in CallForProposalsPropertiesInput.
  */
 import { useMutation, useQuery } from '@apollo/client/react';
-import { parseNumber, useAllPages } from '@gemini-hlsw/lucuma-common-ui';
+import { isNullish, parseNumber, useAllPages } from '@gemini-hlsw/lucuma-common-ui';
 
 import { currentSemester } from '@/lib/semester';
 
@@ -22,10 +22,49 @@ import type {
   CfpType,
   Instrument,
   Observatory,
+  ProposalCall,
   SiteCoordinateLimits,
 } from '../types';
 import { graphql } from './gen';
-import type { CallForProposalsItemFragment, CallForProposalsPropertiesInput, SiteLimitFragment } from './gen/graphql';
+import type {
+  CallDeadlinesFragment,
+  CallForProposalsItemFragment,
+  CallForProposalsPropertiesInput,
+  ProposalCallFragment,
+  SiteLimitFragment,
+} from './gen/graphql';
+
+/** What decides a call's deadline. The partner lists are read in full by every
+ *  query: they have no id, so Apollo replaces a cached list with whichever was
+ *  read last, and a shorter selection would drop fields this view needs. */
+export const CALL_DEADLINES_FRAGMENT = graphql(`
+  fragment CallDeadlines on CallForProposals {
+    id
+    partners {
+      geminiPartner
+      submissionDeadline
+      submissionDeadlineOverride
+    }
+    gemini {
+      allowsNonPartnerPi
+      nonPartnerDeadline
+      exchangePartners {
+        exchangePartner
+        submissionDeadline
+        submissionDeadlineOverride
+      }
+    }
+  }
+`);
+
+/** The call a proposal was submitted to, as the Proposals and Programs tables
+ *  name and filter by it (sc-12124). */
+export const PROPOSAL_CALL_FRAGMENT = graphql(`
+  fragment ProposalCall on CallForProposals {
+    title
+    ...CallDeadlines
+  }
+`);
 
 export const CFP_ITEM_FRAGMENT = graphql(`
   fragment CallForProposalsItem on CallForProposals {
@@ -39,22 +78,11 @@ export const CFP_ITEM_FRAGMENT = graphql(`
       end
     }
     submissionDeadlineDefault
-    partners {
-      geminiPartner
-      submissionDeadline
-      submissionDeadlineOverride
-    }
+    ...CallDeadlines
     gemini {
       type
-      allowsNonPartnerPi
-      nonPartnerDeadline
       proprietaryMonths
       instruments
-      exchangePartners {
-        exchangePartner
-        submissionDeadline
-        submissionDeadlineOverride
-      }
       coordinateLimits {
         north {
           ...SiteLimit
@@ -187,9 +215,15 @@ function mapDetails(c: CallForProposalsItemFragment): CfpDetails {
   throw new Error(`CallForProposals ${c.id} (${c.observatory}) has no observatory properties`);
 }
 
+/** A proposal's call for the tables; null when the proposal has none. */
+export function mapProposalCall(call: ProposalCallFragment | null | undefined): ProposalCall | null {
+  if (isNullish(call)) return null;
+  return { id: call.id, title: call.title, deadline: latestDeadline(callDeadlines(call)) };
+}
+
 /** The submission deadlines that determine open-ness: each partner's, plus the
  *  Gemini non-partner-PI deadline when that call allows non-partner PIs. */
-function callDeadlines(c: CallForProposalsItemFragment): string[] {
+function callDeadlines(c: CallDeadlinesFragment): string[] {
   const partnerDeadlines = c.partners.map((p) => p.submissionDeadline).filter((d): d is string => d !== null);
   // Exchange partners (Keck/Subaru) participate in Gemini calls too (sc-9610),
   // so their windows keep the call open just like the regular partners'.
@@ -483,7 +517,13 @@ function isBlankLimits(l: SiteCoordinateLimits): boolean {
  *  it stays open until every participating partner's window has closed.
  *  No deadlines at all (e.g. a draft) is treated as not yet open. */
 function isCallOpen(deadlines: readonly string[]): boolean {
-  if (deadlines.length === 0) return false;
-  const latest = Math.max(...deadlines.map((d) => new Date(d).getTime()));
-  return Date.now() <= latest;
+  const latest = latestDeadline(deadlines);
+  return latest !== null && Date.now() <= new Date(latest).getTime();
+}
+
+function latestDeadline(deadlines: readonly string[]): string | null {
+  return deadlines.reduce<string | null>(
+    (latest, d) => (latest === null || new Date(d) > new Date(latest) ? d : latest),
+    null,
+  );
 }

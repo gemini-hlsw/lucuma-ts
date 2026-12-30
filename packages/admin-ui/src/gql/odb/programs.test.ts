@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { proposalCall } from '@/test/factories';
+
 import type { Program } from '../types';
 import type { ProgramItemFragment } from './gen/graphql';
 import {
@@ -59,6 +61,7 @@ function program(overrides: Partial<ProgramItemFragment>): ProgramItemFragment {
     tooActivationCeiling: 'RAPID',
     proposal: {
       __typename: 'Proposal',
+      call: null,
       gemini: {
         __typename: 'Queue',
         scienceSubtype: 'QUEUE',
@@ -160,6 +163,7 @@ describe(mapPrograms, () => {
         tooActivationCeiling: null,
         proposal: {
           __typename: 'Proposal',
+          call: null,
           gemini: { __typename: 'Classical', scienceSubtype: 'CLASSICAL', minPercentTime: 90 },
         },
         pi: null,
@@ -178,6 +182,7 @@ describe(mapPrograms, () => {
       program({
         proposal: {
           __typename: 'Proposal',
+          call: null,
           gemini: { __typename: 'LargeProgram', scienceSubtype: 'LARGE_PROGRAM' },
         },
       }),
@@ -186,6 +191,23 @@ describe(mapPrograms, () => {
     // collapses to QUEUE, since the editor only offers Queue/Classical.
     expect(p?.programType).toBe('LARGE_PROGRAM');
     expect(p?.programClass).toBe('QUEUE');
+  });
+
+  it("carries the proposal's call with its latest deadline (sc-12124)", () => {
+    const { proposal } = program({});
+    const call = proposalCall('c-1', '2027B Fast Turnaround', '2027-06-30T22:00:00Z');
+    const [p] = mapPrograms([
+      program({
+        proposal: {
+          ...proposal!,
+          call: {
+            ...call,
+            partners: [...call.partners, { ...call.partners[0]!, submissionDeadline: '2027-07-31T22:00:00Z' }],
+          },
+        },
+      }),
+    ]);
+    expect(p?.call).toEqual({ id: 'c-1', title: '2027B Fast Turnaround', deadline: '2027-07-31T22:00:00Z' });
   });
 
   it('shows the 1901–2099 sentinel bounds as blank dates, keeps a real range', () => {
@@ -210,6 +232,7 @@ describe(proposalTypeInput, () => {
     pi: 'PI',
     programClass: 'QUEUE',
     programType: 'QUEUE',
+    call: null,
     tooStatus: 'RAPID',
     contactScientists: [],
     activeStart: '',
@@ -252,6 +275,7 @@ describe(proposalTypeChanged, () => {
     pi: 'PI',
     programClass: 'QUEUE',
     programType: 'QUEUE',
+    call: null,
     tooStatus: 'RAPID',
     resourceCount: 0,
     resourceLimit: 1000,
@@ -342,6 +366,7 @@ describe(programPropertiesInput, () => {
     pi: 'PI',
     programClass: 'QUEUE',
     programType: 'QUEUE',
+    call: null,
     tooStatus: 'NONE',
     contactScientists: [],
     activeStart: '2027-08-01',

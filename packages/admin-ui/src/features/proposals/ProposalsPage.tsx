@@ -23,6 +23,7 @@ import {
   SPECIAL_PROPOSAL_TYPE_LABEL,
   type SpecialProposalType,
 } from '@/gql/types';
+import { callOptions } from '@/lib/callOptions';
 import { matchesQuery } from '@/lib/search';
 
 import { type Decision, type ReviewColumn, type ReviewItem, ReviewView } from '../review/ReviewView';
@@ -37,6 +38,7 @@ const COLUMNS: ReviewColumn<ReviewProposal>[] = [
   { header: 'Semester', value: (p) => p.semester, width: '7rem' },
   { header: 'PI', value: (p) => p.pi, width: '13rem' },
   { header: 'Type', value: (p) => SPECIAL_PROPOSAL_TYPE_LABEL[p.type], width: '12rem' },
+  { header: 'Call for Proposals', value: (p) => p.call?.title ?? '—', width: '16rem' },
   { header: 'Status', value: (p) => p.status, width: '11rem' },
   { header: 'Title', value: (p) => p.title },
 ];
@@ -77,19 +79,32 @@ function requestedHours(p: Proposal): number {
   return p.observations.reduce((s, o) => s + o.hours, 0);
 }
 
-/** The requested time in the one cell its type awards, rounded to the grid's
- *  tenths so a floating-point sum is not sent with a tail the grid hides. */
-function defaultAllocations(p: Proposal): Allocation[] {
+/** Whether the award starts from the one already recorded, which only Fast Turnaround does. */
+function startsFromRecorded(p: Proposal): boolean {
+  return p.type === 'FAST_TURNAROUND' && p.allocations.length > 0;
+}
+
+/** The requested time in the one cell its type awards — Director's Time in Band
+ *  1, Poor Weather under the PI's partner in Band 4 — rounded to the grid's
+ *  tenths so a floating-point sum is not sent with a tail the grid hides. A PI
+ *  without a partner leaves the grid for the reviewer.
+ *
+ *  Fast Turnaround has no such cell: its band comes from the peer review's
+ *  ranking, so it starts from any award already recorded, or an empty row for
+ *  the PI's partner (sc-12124). */
+function defaultAllocations(p: Proposal): readonly Allocation[] {
+  if (startsFromRecorded(p)) return p.allocations;
+  if (p.type === 'FAST_TURNAROUND') {
+    return p.piPartner ? [{ category: p.piPartner, scienceBand: 'BAND1', hours: 0 }] : [];
+  }
   const hours = Math.round(requestedHours(p) * 10) / 10;
   if (p.type === 'DIRECTORS_TIME') return [{ category: 'DD', scienceBand: 'BAND1', hours }];
   if (p.piPartner) return [{ category: p.piPartner, scienceBand: 'BAND4', hours }];
   return [];
 }
 
-/** The award a proposal starts from until the reviewer edits it: the call's
- *  active period (sc-11159) and the requested time in one cell (sc-11161) —
- *  Director's Time in Band 1, Poor Weather under the PI's partner in Band 4.
- *  A Poor Weather PI without a partner leaves the grid for the reviewer. */
+/** The award a proposal starts from, field by field until the reviewer edits it: the call's
+ *  active period (sc-11159) and the time `defaultAllocations` gives its type (sc-11161). */
 function defaultAward(p: Proposal): AwardDraft {
   return {
     allocations: defaultAllocations(p),
@@ -101,8 +116,8 @@ function defaultAward(p: Proposal): AwardDraft {
 }
 
 /**
- * Proposals view (sc-9092): review & respond to Director's Time and Poor Weather
- * proposals, with status / type / semester facets. Accepting sets the status,
+ * Proposals view (sc-9092): review & respond to Director's Time, Fast Turnaround
+ * and Poor Weather proposals, with status / type / call / semester facets. Accepting sets the status,
  * decides the configuration requests (sc-9595) and applies the award
  * (allocations, periods, contact scientists); rejecting sets NOT_ACCEPTED.
  */
@@ -119,8 +134,16 @@ export default function ProposalsPage(): JSX.Element {
 
   const [statusFilter, setStatusFilter] = useState<ProposalStatus | typeof ALL>(ALL);
   const [typeFilter, setTypeFilter] = useState<SpecialProposalType | typeof ALL>(ALL);
+  const [chosenCall, setChosenCall] = useState<string>(ALL);
   const [semesterFilter, setSemesterFilter] = useState<string>(ALL);
   const [search, setSearch] = useState('');
+
+  const calls = useMemo(
+    () => callOptions(proposals.filter((p) => typeFilter === ALL || p.type === typeFilter).map((p) => p.call)),
+    [proposals, typeFilter],
+  );
+  // A call the chosen type does not list no longer filters.
+  const callFilter = calls.some((c) => c.value === chosenCall) ? chosenCall : ALL;
 
   // A proposal is "resolved" once its status is a decided one.
   const items: ReviewProposal[] = useMemo(
@@ -130,11 +153,12 @@ export default function ProposalsPage(): JSX.Element {
           (p) =>
             (statusFilter === ALL || p.status === statusFilter) &&
             (typeFilter === ALL || p.type === typeFilter) &&
+            (callFilter === ALL || p.call?.id === callFilter) &&
             (semesterFilter === ALL || p.semester === semesterFilter) &&
             matchesQuery([p.reference, p.pi, p.title], search),
         )
         .map((p) => ({ ...p, resolved: p.status === 'ACCEPTED' || p.status === 'NOT_ACCEPTED' })),
-    [proposals, statusFilter, typeFilter, semesterFilter, search],
+    [proposals, statusFilter, typeFilter, callFilter, semesterFilter, search],
   );
   const semesters = useMemo(() => Array.from(new Set(proposals.map((p) => p.semester))).sort(), [proposals]);
 
@@ -147,11 +171,14 @@ export default function ProposalsPage(): JSX.Element {
   // Unticked request ids per program: denied on Accept.
   const [declined, setDeclined] = useState<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
 
-  // The award being drafted per proposal (keyed by program id). State, and
-  // AwardForm renders from it, so the draft submitted at resolve time is
-  // always exactly what's on screen — even across Accept/Reject toggles,
-  // which unmount and remount the form.
-  const [awards, setAwards] = useState<ReadonlyMap<string, AwardDraft>>(new Map());
+  // The reviewer's changes to each proposal's award (keyed by program id), over
+  // defaults that follow the live data. State, and AwardForm renders from it, so
+  // what is submitted at resolve time is always exactly what's on screen — even
+  // across Accept/Reject toggles, which unmount and remount the form.
+  const [awardEdits, setAwardEdits] = useState<ReadonlyMap<string, Partial<AwardDraft>>>(new Map());
+  function awardOf(p: Proposal): AwardDraft {
+    return { ...defaultAward(p), ...awardEdits.get(p.id) };
+  }
 
   function boilerplate(p: ReviewProposal, decision: Decision): string {
     return decision === 'ACCEPT'
@@ -210,8 +237,13 @@ export default function ProposalsPage(): JSX.Element {
   /** Accept's steps after the status: the PI's requests, then the award. */
   function acceptSteps(p: ReviewProposal): readonly Step[] {
     const { approved, denied } = proposalRequests.split(declined.get(p.id) ?? NO_IDS);
-    const award = awards.get(p.id) ?? defaultAward(p);
+    const award = awardOf(p);
     const allocations = allocationsInput(award.allocations);
+    // A recorded award is written only when edited, so an untouched one keeps the precision the grid
+    // rounds away; one edited down to nothing is cleared.
+    const setsAllocations = startsFromRecorded(p)
+      ? awardEdits.get(p.id)?.allocations !== undefined
+      : allocations.length > 0;
     const contactIds = award.contactScientists.map((c) => c.userId).filter(isNotNullish);
     const set: ProgramPropertiesInput = {
       goa: { proprietaryMonths: award.proprietaryMonths },
@@ -224,7 +256,7 @@ export default function ProposalsPage(): JSX.Element {
         name: 'deciding the configuration requests',
         run: async () => resolveRequests(approved, denied),
       })),
-      when(allocations.length > 0, () => ({
+      when(setsAllocations, () => ({
         name: 'setting the time awards',
         run: async () => setAllocations({ variables: { programId: p.id, allocations } }),
       })),
@@ -255,7 +287,13 @@ export default function ProposalsPage(): JSX.Element {
           ...Object.entries(SPECIAL_PROPOSAL_TYPE_LABEL).map(([value, label]) => ({ label, value })),
         ]}
         onChange={(e) => setTypeFilter(e.value as SpecialProposalType | typeof ALL)}
-        title="Facet by proposal type — Director's Time or Poor Weather."
+        title="Facet by proposal type — Director's Time, Fast Turnaround or Poor Weather."
+      />
+      <Dropdown
+        value={callFilter}
+        options={[{ label: 'All calls', value: ALL }, ...calls]}
+        onChange={(e) => setChosenCall(e.value as string)}
+        title="Facet by Call for Proposals, most recent deadline first."
       />
       <Dropdown
         value={semesterFilter}
@@ -275,7 +313,7 @@ export default function ProposalsPage(): JSX.Element {
   return (
     <ReviewView<ReviewProposal>
       title="Proposals"
-      blurb="Review & respond to Director’s Time and Poor Weather proposals."
+      blurb="Review & respond to Director’s Time, Fast Turnaround and Poor Weather proposals."
       badge={
         <DataSourceBadge
           loading={loading}
@@ -319,8 +357,8 @@ export default function ProposalsPage(): JSX.Element {
           <AwardForm
             key={p.id}
             requested={requestedHours(p)}
-            award={awards.get(p.id) ?? defaultAward(p)}
-            onChange={(award) => setAwards((prev) => new Map(prev).set(p.id, award))}
+            award={awardOf(p)}
+            onEdit={(edit) => setAwardEdits((prev) => new Map(prev).set(p.id, { ...prev.get(p.id), ...edit }))}
           />
         ))
       }
@@ -338,16 +376,12 @@ export default function ProposalsPage(): JSX.Element {
 function AwardForm({
   requested,
   award,
-  onChange,
+  onEdit,
 }: {
   readonly requested: number;
   readonly award: AwardDraft;
-  readonly onChange: (award: AwardDraft) => void;
+  readonly onEdit: (edit: Partial<AwardDraft>) => void;
 }): JSX.Element {
-  function update(patch: Partial<AwardDraft>): void {
-    onChange({ ...award, ...patch });
-  }
-
   const awarded = award.allocations.reduce((s, a) => s + a.hours, 0);
 
   // Contact-scientist type-ahead from the SSO roster — the same flow as the
@@ -372,7 +406,7 @@ function AwardForm({
       <p className="decision-hint">
         {requested.toFixed(1)} hours requested · {awarded.toFixed(1)} awarded — enter each partner’s award by band.
       </p>
-      <TimeAwardsGrid allocations={award.allocations} onChange={(a) => update({ allocations: a })} />
+      <TimeAwardsGrid allocations={award.allocations} onChange={(a) => onEdit({ allocations: a })} />
 
       <dl className="decision-fields">
         <dt>
@@ -385,13 +419,13 @@ function AwardForm({
             id="award-start"
             value={award.activeStart}
             placeholder="YYYY-MM-DD"
-            onChange={(e) => update({ activeStart: e.target.value })}
+            onChange={(e) => onEdit({ activeStart: e.target.value })}
           />
           <span>–</span>
           <InputText
             value={award.activeEnd}
             placeholder="YYYY-MM-DD"
-            onChange={(e) => update({ activeEnd: e.target.value })}
+            onChange={(e) => onEdit({ activeEnd: e.target.value })}
           />
         </dd>
         <dt>
@@ -406,7 +440,7 @@ function AwardForm({
             min={0}
             max={36}
             suffix=" months"
-            onValueChange={(e) => update({ proprietaryMonths: e.value ?? 0 })}
+            onValueChange={(e) => onEdit({ proprietaryMonths: e.value ?? 0 })}
           />
         </dd>
         <dt>
@@ -425,7 +459,7 @@ function AwardForm({
             suggestions={contactSuggestions}
             completeMethod={(e) => suggestContacts(e.query)}
             field="name"
-            onChange={(e) => update({ contactScientists: e.value ?? [] })}
+            onChange={(e) => onEdit({ contactScientists: e.value ?? [] })}
             placeholder={award.contactScientists.length === 0 ? 'Add a contact…' : undefined}
           />
         </dd>

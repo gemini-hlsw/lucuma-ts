@@ -162,6 +162,14 @@ export type CfpDetails =
       readonly limits: SiteCoordinateLimits;
     };
 
+/** The call a proposal was submitted to, as the proposal and program tables show it (sc-12124). */
+export interface ProposalCall {
+  readonly id: string;
+  readonly title: string;
+  /** The latest of the call's submission deadlines (ISO-8601 UTC); null when it has none. */
+  readonly deadline: string | null;
+}
+
 /** A Call for Proposals as the view renders it. The fields common to every
  *  observatory live at the top level; `details` carries the observatory-specific
  *  properties as a discriminated union (sc-9608). */
@@ -346,6 +354,8 @@ export interface Program {
    *  proposal. Distinct from programClass, which the editor collapses to the
    *  two editable classes. */
   readonly programType: ScienceSubtype | null;
+  /** The call its proposal was submitted to; null when it has none. */
+  readonly call: ProposalCall | null;
   /** The program's ToO activation ceiling: the most disruptive activation its
    *  observations may declare. Null means no restriction. */
   readonly tooStatus: TooActivation | null;
@@ -394,11 +404,12 @@ export interface Program {
 
 // --- Proposals view (ODB Proposal, special types) --------------------------
 
-/** The ScienceSubtypes the Admin "Proposals" view reviews (DD / Poor Weather). */
-export type SpecialProposalType = Extract<ScienceSubtype, 'DIRECTORS_TIME' | 'POOR_WEATHER'>;
+/** The ScienceSubtypes the Admin "Proposals" view reviews (DD / Fast Turnaround / Poor Weather). */
+export type SpecialProposalType = Extract<ScienceSubtype, 'DIRECTORS_TIME' | 'FAST_TURNAROUND' | 'POOR_WEATHER'>;
 
 export const SPECIAL_PROPOSAL_TYPE_LABEL: Record<SpecialProposalType, string> = {
   DIRECTORS_TIME: "Director's Time",
+  FAST_TURNAROUND: 'Fast Turnaround',
   POOR_WEATHER: 'Poor Weather',
 };
 
@@ -443,12 +454,16 @@ export interface Proposal {
   readonly pi: string;
   readonly title: string;
   readonly type: SpecialProposalType;
+  /** The call it was submitted to; null when it has none. */
+  readonly call: ProposalCall | null;
   readonly status: ProposalStatus;
   readonly abstract: string;
   /** The call's active period (ISO dates); null when the proposal has no call. */
   readonly activePeriod: { readonly start: string; readonly end: string } | null;
   /** The PI's Gemini partner; null for an exchange partner, no partner or none set. */
   readonly piPartner: Partner | null;
+  /** Time already allocated, such as a TAC's recommendation. */
+  readonly allocations: readonly Allocation[];
   readonly observations: readonly ObservationRow[];
 }
 

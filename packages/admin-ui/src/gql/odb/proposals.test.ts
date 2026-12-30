@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { observationItem } from '@/test/factories';
+import { observationItem, proposalCall } from '@/test/factories';
 
 import type { GroupElementItemFragment, ProposalItemFragment } from './gen/graphql';
 import { mapProposals } from './proposals';
@@ -22,14 +22,11 @@ function specialProgram(overrides: Partial<ProposalItemFragment>): ProposalItemF
       },
       partnerLink: { __typename: 'HasGeminiPartner', geminiPartner: 'US' },
     },
+    allocations: [],
     proposal: {
       __typename: 'Proposal',
       reference: { __typename: 'ProposalReference', label: 'G-2027B-0042' },
-      call: {
-        __typename: 'CallForProposals',
-        id: 'c-1',
-        active: { __typename: 'DateInterval', start: '2027-08-01', end: '2028-01-31' },
-      },
+      call: proposalCall('c-1', '2027B Special', '2027-06-30T22:00:00Z'),
       gemini: { __typename: 'DirectorsTime', scienceSubtype: 'DIRECTORS_TIME' },
     },
     observations: { __typename: 'ObservationSelectResult', matches: [] },
@@ -72,6 +69,7 @@ describe(mapProposals, () => {
     expect(p?.semester).toBe('2027B'); // parsed from the reference label
     expect(p?.activePeriod).toEqual({ start: '2027-08-01', end: '2028-01-31' });
     expect(p?.piPartner).toBe('US');
+    expect(p?.call).toEqual({ id: 'c-1', title: '2027B Special', deadline: '2027-06-30T22:00:00Z' });
     // Rows carry the full shared shape; fields absent from the fixture (no
     // sidereal coordinates or mode) degrade to em-dashes.
     expect(p?.observations[0]).toMatchObject({
@@ -106,7 +104,29 @@ describe(mapProposals, () => {
       }),
     ]);
     expect(p?.activePeriod).toBeNull();
+    expect(p?.call).toBeNull();
     expect(p?.piPartner).toBeNull();
+  });
+
+  it('includes Fast Turnaround proposals with the award already recorded (sc-12124)', () => {
+    const [p] = mapProposals([
+      specialProgram({
+        proposal: {
+          ...specialProgram({}).proposal!,
+          gemini: { __typename: 'FastTurnaround', scienceSubtype: 'FAST_TURNAROUND' },
+        },
+        allocations: [
+          {
+            __typename: 'Allocation',
+            category: 'US',
+            scienceBand: 'BAND2',
+            duration: { __typename: 'TimeSpan', hours: 3 },
+          },
+        ],
+      }),
+    ]);
+    expect(p?.type).toBe('FAST_TURNAROUND');
+    expect(p?.allocations).toEqual([{ category: 'US', scienceBand: 'BAND2', hours: 3 }]);
   });
 
   it("uses a science observation's telluric-group total for its Time (sc-9598)", () => {

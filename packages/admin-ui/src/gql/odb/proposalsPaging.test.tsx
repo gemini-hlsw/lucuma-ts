@@ -17,6 +17,7 @@ const dd = (id: string): ProposalItemFragment => ({
   description: null,
   proposalStatus: 'SUBMITTED',
   pi: null,
+  allocations: [],
   proposal: {
     __typename: 'Proposal',
     reference: null,

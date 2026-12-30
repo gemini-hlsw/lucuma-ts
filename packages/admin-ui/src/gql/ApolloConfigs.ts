@@ -39,5 +39,11 @@ export const client = new ApolloClient({
     version: import.meta.env.FRONTEND_VERSION,
   },
   link: authLink.concat(endpointLink),
-  cache: new InMemoryCache(),
+  cache: new InMemoryCache({
+    typePolicies: {
+      // `gemini` has no id, so by default the few call fields the Programs and Proposals tables read
+      // would replace the ones cached for the Calls for Proposals view.
+      CallForProposals: { fields: { gemini: { merge: true } } },
+    },
+  }),
 });

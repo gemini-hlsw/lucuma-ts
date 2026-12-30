@@ -1,6 +1,6 @@
 /*
- * Proposals view (sc-9092): special-type proposals (Director's Time / Poor
- * Weather), reached via programs.proposal — the ODB scopes this to what the
+ * Proposals view (sc-9092): special-type proposals (Director's Time /
+ * Fast Turnaround / Poor Weather), reached via programs.proposal — the ODB scopes this to what the
  * token can see.
  */
 import { useMutation, useQuery } from '@apollo/client/react';
@@ -10,8 +10,10 @@ import { proposalSemester } from '@gemini-hlsw/lucuma-core';
 import { NO_SEMESTER } from '@/lib/semester';
 
 import type { Proposal, SpecialProposalType } from '../types';
+import { mapProposalCall } from './cfp';
 import { graphql } from './gen';
 import type { ProposalItemFragment, ScienceSubtype } from './gen/graphql';
+import { mapAllocations } from './programs';
 import { isScienceObservation, mapObservationRow, telluricGroupHours } from './shared';
 
 /** One special-type proposal's program row: who proposed what, with the
@@ -31,12 +33,17 @@ export const PROPOSAL_ITEM_FRAGMENT = graphql(`
           familyName
         }
       }
-      # The PI's partner names the category of a Poor Weather award (sc-11161).
+      # The PI's partner names the category of a Poor Weather (sc-11161) or
+      # Fast Turnaround (sc-12124) award.
       partnerLink {
         ... on HasGeminiPartner {
           geminiPartner
         }
       }
+    }
+    # An award already recorded, such as a TAC's recommendation (sc-12124).
+    allocations {
+      ...AllocationItem
     }
     proposal {
       reference {
@@ -44,7 +51,7 @@ export const PROPOSAL_ITEM_FRAGMENT = graphql(`
       }
       # The call's active period is the award's default (sc-11159).
       call {
-        id # Apollo's cache key for the call
+        ...ProposalCall
         active {
           start
           end
@@ -69,7 +76,7 @@ export const PROPOSAL_ITEM_FRAGMENT = graphql(`
   }
 `);
 
-/** Only Director's Time and Poor Weather proposals, selected by the ODB.
+/** Only Director's Time, Fast Turnaround and Poor Weather proposals, selected by the ODB.
  *
  *  Selecting them here is what keeps the tab alive: asked for every program,
  *  the ODB costs every observation of each and the request outlasts the
@@ -80,8 +87,7 @@ export const PROPOSAL_ITEM_FRAGMENT = graphql(`
  *  the pending ones are what an admin acts on. So this filters on the call's type.
  *  That reaches the same proposals only while a proposal's subtype follows its
  *  call: one with no call, or filed under another call type, is not selected, and
- *  `mapProposals` cannot bring it back. (On dev the two agree: 55 programs, and the
- *  accepted ones found by subtype are a subset.)
+ *  `mapProposals` cannot bring it back.
  *
  *  Paged via the OFFSET_AT cursor (sc-9589) so a page cap cannot truncate the list;
  *  `useAllPages` follows `hasMore` to the end. Past a single page the ODB's cursor
@@ -90,7 +96,7 @@ export const PROPOSAL_ITEM_FRAGMENT = graphql(`
 export const PROPOSALS_QUERY = graphql(`
   query AdminProposals($offset: ProgramId) {
     programs(
-      WHERE: { proposal: { call: { gemini: { type: { IN: [DIRECTORS_TIME, POOR_WEATHER] } } } } }
+      WHERE: { proposal: { call: { gemini: { type: { IN: [DIRECTORS_TIME, FAST_TURNAROUND, POOR_WEATHER] } } } } }
       OFFSET_AT: $offset
     ) {
       matches {
@@ -103,6 +109,7 @@ export const PROPOSALS_QUERY = graphql(`
 
 const SPECIAL_SUBTYPES: Partial<Record<ScienceSubtype, SpecialProposalType>> = {
   DIRECTORS_TIME: 'DIRECTORS_TIME',
+  FAST_TURNAROUND: 'FAST_TURNAROUND',
   POOR_WEATHER: 'POOR_WEATHER',
 };
 
@@ -128,6 +135,7 @@ export function mapProposals(programs: readonly ProposalItemFragment[]): Proposa
       pi: [prof?.givenName, prof?.familyName].filter(Boolean).join(' ') || '(unknown PI)',
       title: p.name ?? '(untitled)',
       type,
+      call: mapProposalCall(p.proposal.call),
       status: p.proposalStatus,
       abstract: p.description ?? '',
       activePeriod: when(
@@ -140,6 +148,7 @@ export function mapProposals(programs: readonly ProposalItemFragment[]): Proposa
         ({ geminiPartner }) => geminiPartner,
         () => null,
       ),
+      allocations: mapAllocations(p.allocations),
       observations: p.observations.matches.filter(isScienceObservation).map((o) => mapObservationRow(o, groupHours)),
     });
   }

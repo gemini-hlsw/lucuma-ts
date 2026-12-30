@@ -49,6 +49,7 @@ const program = (resourceCount: number, resourceLimit: number): ProgramItemFragm
   goa: { __typename: 'GoaProperties', proprietaryMonths: 12, privateHeader: true },
   proposal: {
     __typename: 'Proposal',
+    call: null,
     gemini: {
       __typename: 'Queue',
       scienceSubtype: 'QUEUE',
