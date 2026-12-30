@@ -59,14 +59,7 @@ export const PROPOSAL_ITEM_FRAGMENT = graphql(`
       # one is used: the default is saved on accept, so a stale one would outlive
       # the recalculation.
       timeRequest {
-        calculationState
-        value {
-          maximum {
-            program {
-              hours
-            }
-          }
-        }
+        ...TimeRangeItem
       }
     }
     # A special proposal has a handful of observations, never near a page

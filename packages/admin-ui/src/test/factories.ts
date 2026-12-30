@@ -5,7 +5,7 @@ import type {
   ConfigurationRequestItemFragment,
   ConfigurationRequestStatus,
   ObservationItemFragment,
-  ProposalItemFragment,
+  TimeRangeItemFragment,
 } from '@/gql/odb/gen/graphql';
 import { USERS_QUERY } from '@/gql/sso/roster';
 
@@ -38,7 +38,7 @@ export function executionDigest(hours: number | null): ObservationItemFragment['
 export function timeEstimateRange(
   hours: number | null,
   calculationState: CalculationState = 'READY',
-): NonNullable<ProposalItemFragment['proposal']>['timeRequest'] {
+): TimeRangeItemFragment | null {
   return hours === null
     ? null
     : {

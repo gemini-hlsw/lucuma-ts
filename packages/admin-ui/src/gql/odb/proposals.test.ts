@@ -2,10 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { observationItem, timeEstimateRange } from '@/test/factories';
 
-import type { GroupElementItemFragment, ProposalItemFragment } from './gen/graphql';
+import type { GroupElementItemFragment, ProposalItemFragment, TimeRangeItemFragment } from './gen/graphql';
 import { mapProposals } from './proposals';
-
-type TimeRequest = NonNullable<ProposalItemFragment['proposal']>['timeRequest'];
 
 function specialProgram(overrides: Partial<ProposalItemFragment>): ProposalItemFragment {
   return {
@@ -41,7 +39,7 @@ function specialProgram(overrides: Partial<ProposalItemFragment>): ProposalItemF
   };
 }
 
-const requesting = (timeRequest: TimeRequest, overrides: Partial<ProposalItemFragment> = {}) => {
+const requesting = (timeRequest: TimeRangeItemFragment | null, overrides: Partial<ProposalItemFragment> = {}) => {
   const base = specialProgram(overrides);
   return { ...base, proposal: { ...base.proposal!, timeRequest } };
 };

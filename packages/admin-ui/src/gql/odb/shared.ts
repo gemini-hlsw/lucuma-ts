@@ -17,8 +17,8 @@ import type {
   ImageQualityPreset,
   ObservationItemFragment,
   ObservingModeType,
-  ProposalItemFragment,
   SkyBackground,
+  TimeRangeItemFragment,
   WaterVapor,
 } from './gen/graphql';
 
@@ -319,6 +319,20 @@ export function mapObservationRow(
   };
 }
 
+/** Selection of a program time range, as settledHours reads it. */
+export const TIME_RANGE_FRAGMENT = graphql(`
+  fragment TimeRangeItem on CalculatedCategorizedTimeRange {
+    calculationState
+    value {
+      maximum {
+        program {
+          hours
+        }
+      }
+    }
+  }
+`);
+
 /** Selection for a program's group elements, used to find the system telluric
  *  groups whose combined time rolls into their science observation's row
  *  (sc-9598). Only the id and the fields telluricGroupHours reads are taken. */
@@ -329,24 +343,15 @@ export const GROUP_ELEMENT_FRAGMENT = graphql(`
       system
       calibrationRoles
       timeEstimateRange {
-        calculationState
-        value {
-          maximum {
-            program {
-              hours
-            }
-          }
-        }
+        ...TimeRangeItem
       }
     }
   }
 `);
 
-type ProposalEstimate = NonNullable<ProposalItemFragment['proposal']>['timeRequest'];
-
 /** An estimate's maximum program time in hours, or null unless it is READY: a value still being
  *  recalculated is out of date. */
-export function settledHours(estimate: ProposalEstimate): number | null {
+export function settledHours(estimate: TimeRangeItemFragment | null): number | null {
   return when(
     estimate?.calculationState === 'READY' && estimate.value,
     ({ maximum }) => parseNumber(maximum.program.hours) ?? null,
