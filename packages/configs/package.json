@@ -33,7 +33,7 @@
     "@gemini-hlsw/lucuma-odb-schemas": "0.121.0-da2d5b5",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
-    "graphql": "17.1.0",
+    "graphql": "17.2.0",
     "graphql-scalars": "2.0.1",
     "graphql-yoga": "6.2.1",
     "prisma": "7.10.1"
@@ -41,7 +41,7 @@
   "devDependencies": {
     "@eddeee888/gcg-typescript-resolver-files": "0.21.0",
     "@eslint/js": "10.0.1",
-    "@graphql-codegen/cli": "8.0.0",
+    "@graphql-codegen/cli": "8.0.1",
     "@graphql-eslint/eslint-plugin": "5.0.0",
     "@testcontainers/postgresql": "12.2.4",
     "@tsconfig/strictest": "2.0.9",
